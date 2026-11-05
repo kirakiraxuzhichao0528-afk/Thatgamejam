@@ -7,6 +7,8 @@ Usage: python build_garden_data.py <dump folder> <output folder>
 import base64
 import json
 import math
+import os
+import random
 import re
 import sys
 
@@ -331,7 +333,12 @@ def fit_to_level(source, spots):
     return fits
 
 
-def build(name, source, table, placement, extra_instances=None, fits=None):
+# World-space surfaces of everything placed, for the ground and water maps. Foliage crowns are too high and too airy to block ground cover.
+SURFACES = []
+NOT_OBSTACLES = {"pineLeaf", "treeLeaf", "canopy", "curtain", "water", "pondBed", "bigLeaf", "woodHalo", "fountainHalo", "rope", "bowl", "bowlRim", "ring", "charm", "chrome", "gold", "crystal"}
+
+
+def build(name, source, table, placement, extra_instances=None, fits=None, base_count=None):
     """Writes one model's geometry to its own data file and returns its meshes."""
     meta = json.load(open(f"{dump}/{source}.json"))
     raw = open(f"{dump}/{source}.raw", "rb").read()
@@ -374,10 +381,17 @@ def build(name, source, table, placement, extra_instances=None, fits=None):
                 grad = (gradient(base, part, W[used]) * 255).round().astype("u1")
                 normals = (np.clip(N[used], -1, 1) * 32767).round().astype("<i2")
                 wide = len(used) >= 65536
-                meshes.append({"part": part, "verts": len(used), "idx": int(remap.size), "wide": wide,
-                               "pos": push(P[used].astype("<f4")), "nor": push(normals), "grad": push(grad),
-                               "ind": push(remap if wide else remap.astype("<u2")),
-                               "instances": [[round(float(x), 4) for x in (M @ placement).ravel()] for M in matrices]})
+                entry = {"part": part, "verts": len(used), "idx": int(remap.size), "wide": wide,
+                         "pos": push(P[used].astype("<f4")), "nor": push(normals), "grad": push(grad),
+                         "ind": push(remap if wide else remap.astype("<u2")),
+                         "instances": [[round(float(x), 4) for x in (M @ placement).ravel()] for M in matrices]}
+                if base_count is not None:
+                    entry["baseCount"] = base_count
+                meshes.append(entry)
+                if not fits and part not in {"pineLeaf", "treeLeaf", "canopy"}:
+                    local = np.c_[P[used], np.ones(len(used))]
+                    for M in matrices:
+                        SURFACES.append((part, (local @ (M @ placement))[:, :3].astype("<f4"), remap))
     with open(f"{out}/garden_{name}.b64.txt", "wb") as fh:
         fh.write(base64.b64encode(b"".join(chunks)))
     print(name, "meshes", len(meshes), "MB", round(pos / 1e6, 2), "tris", sum(x["idx"] for x in meshes) // 3)
@@ -503,20 +517,258 @@ tower_low, tower_high = tower_raw[:, 1].min(), tower_raw[:, 1].max()
 T_TOWER = uniform(3000.0 / (tower_high - tower_low), 0, HUB_TOP - tower_low * 3000.0 / (tower_high - tower_low), 0)
 
 veg = json.load(open(f"{out}/wind_veg.json", encoding="utf-8"))
+courts = [
+    build("wind", "fengling", WIND, T_WIND),
+    build("wood", "luoye", WOOD, T_WOOD),
+    build("water", "jingshui", WATER, T_WATER, lotus_stairs),
+    build("tower", "tower", ((r".*", "tower"),), T_TOWER),
+]
+
+
+# ---------------------------------------------------------------- Ground and water maps
+def prim_surfaces():
+    """Plain shapes join the maps: the terrace top as ground, walkways and slots as things ground cover must avoid."""
+    n = 48
+    ring = np.array([[math.cos(i * 2 * math.pi / n) * HUB_RADIUS, HUB_TOP, math.sin(i * 2 * math.pi / n) * HUB_RADIUS] for i in range(n)] + [[0, HUB_TOP, 0]], "<f4")
+    SURFACES.append(("hubTop", ring, np.array([[i, (i + 1) % n, n] for i in range(n)], "<u4")))
+    corners = np.array([[x, 0.5, z, 1] for x, z in ((-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5))])
+    for item in prims:
+        if item["shape"] in ("box", "cyl") and item["part"] not in ("arch", "archTop", "curtain", "pillar"):
+            top = (corners @ np.array(item["m"]).reshape(4, 4))[:, :3].astype("<f4")
+            SURFACES.append((item["part"], top, np.array([[0, 1, 2], [0, 2, 3]], "<u4")))
+
+
+prim_surfaces()
+
+
+def fill(cells, W, I, x0, z0, cell, w, h, on_cell, on_wall=None):
+    """Calls on_cell(j, i, y) for each grid cell a triangle covers. A wall has no single height, so on_wall gets its span."""
+    for a, b, c in I:
+        pa, pb, pc = W[a], W[b], W[c]
+        i0 = max(int((min(pa[0], pb[0], pc[0]) - x0) // cell), 0)
+        i1 = min(int((max(pa[0], pb[0], pc[0]) - x0) // cell) + 1, w)
+        j0 = max(int((min(pa[2], pb[2], pc[2]) - z0) // cell), 0)
+        j1 = min(int((max(pa[2], pb[2], pc[2]) - z0) // cell) + 1, h)
+        if i0 >= i1 or j0 >= j1:
+            continue
+        d = (pb[2] - pc[2]) * (pa[0] - pc[0]) + (pc[0] - pb[0]) * (pa[2] - pc[2])
+        if abs(d) < cell * cell * 0.05:
+            # A wall seen from above is a line, not the whole box around it.
+            for u, v in ((pa, pb), (pb, pc), (pc, pa)):
+                steps = max(int(max(abs(u[0] - v[0]), abs(u[2] - v[2])) / cell) + 1, 1)
+                for k in range(steps + 1):
+                    t = k / steps
+                    i = int((u[0] + (v[0] - u[0]) * t - x0) // cell)
+                    j = int((u[2] + (v[2] - u[2]) * t - z0) // cell)
+                    if 0 <= i < w and 0 <= j < h:
+                        if on_wall:
+                            on_wall(j, i, min(pa[1], pb[1], pc[1]), max(pa[1], pb[1], pc[1]))
+                        else:
+                            on_cell(j, i, u[1] + (v[1] - u[1]) * t)
+            continue
+        small = i1 - i0 <= 1 or j1 - j0 <= 1
+        for j in range(j0, j1):
+            z = z0 + (j + .5) * cell
+            for i in range(i0, i1):
+                x = x0 + (i + .5) * cell
+                l1 = ((pb[2] - pc[2]) * (x - pc[0]) + (pc[0] - pb[0]) * (z - pc[2])) / d
+                l2 = ((pc[2] - pa[2]) * (x - pc[0]) + (pa[0] - pc[0]) * (z - pc[2])) / d
+                l3 = 1 - l1 - l2
+                margin = 0.5 if small else 0.0
+                if l1 >= -margin and l2 >= -margin and l3 >= -margin:
+                    on_cell(j, i, l1 * pa[1] + l2 * pb[1] + l3 * pc[1])
+
+
+def b64(array):
+    return base64.b64encode(array.tobytes()).decode("ascii")
+
+
+def ground_map(name, parts, cell=20):
+    """Height of each ground cell and which part it belongs to; 0 means something stands there, so nothing grows."""
+    mine = [x for x in SURFACES if x[0] in parts]
+    lo = np.min([x[1].min(0) for x in mine], axis=0)
+    hi = np.max([x[1].max(0) for x in mine], axis=0)
+    x0, z0 = float(lo[0]), float(lo[2])
+    w, h = int((hi[0] - x0) // cell) + 1, int((hi[2] - z0) // cell) + 1
+    height = np.full((h, w), -1e5, "<f4")
+    owner = np.zeros((h, w), "u1")
+    for part, W, I in mine:
+        number = parts.index(part) + 1
+
+        def ground(j, i, y):
+            if y > height[j, i]:
+                height[j, i] = y
+                owner[j, i] = number
+
+        fill(None, W, I, x0, z0, cell, w, h, ground)
+    blocked = np.zeros((h, w), bool)
+
+    def obstacle(j, i, y):
+        if height[j, i] - 8 < y < height[j, i] + 260:
+            blocked[j, i] = True
+
+    def obstacle_wall(j, i, low, high):
+        if low < height[j, i] + 260 and high > height[j, i] - 8:
+            blocked[j, i] = True
+
+    for part, W, I in SURFACES:
+        if part in parts or part in NOT_OBSTACLES:
+            continue
+        if W[:, 0].max() < x0 or W[:, 0].min() > hi[0] or W[:, 2].max() < z0 or W[:, 2].min() > hi[2]:
+            continue
+        fill(None, W, I, x0, z0, cell, w, h, obstacle, obstacle_wall)
+    wide = blocked.copy()
+    wide[1:, :] |= blocked[:-1, :]
+    wide[:-1, :] |= blocked[1:, :]
+    wide[:, 1:] |= blocked[:, :-1]
+    wide[:, :-1] |= blocked[:, 1:]
+    owner[wide] = 0
+    print(name, "ground cells", w, h, "open", int((owner > 0).sum()), "blocked", int(wide.sum()))
+    return {"name": name, "parts": parts, "x0": x0, "z0": z0, "cell": cell, "w": w, "h": h, "height": height, "owner": owner}
+
+
+GROUND = [ground_map("wind", ["ground"]), ground_map("wood", ["woodLawn", "woodMound"]), ground_map("hub", ["hubTop"])]
+
+
+def water_map(size=256):
+    """Distance in centimetres from each water cell to the nearest thing standing in the water."""
+    surface = next(x for x in SURFACES if x[0] == "water")[1]
+    lo, hi = surface.min(0), surface.max(0)
+    y = float(surface[:, 1].max())
+    cx, cz = float(lo[0] + hi[0]) / 2, float(lo[2] + hi[2]) / 2
+    radius = float(max(hi[0] - lo[0], hi[2] - lo[2])) / 2
+    x0, z0, span = cx - radius, cz - radius, radius * 2
+    cell = span / size
+    solid = np.zeros((size, size), bool)
+
+    # Only what breaks the surface counts; parts of the model below the water make no foam.
+    def mark(j, i, height):
+        if y - 4 < height < y + 42:
+            solid[j, i] = True
+
+    def mark_wall(j, i, low, high):
+        if low < y + 4 and high > y - 4:
+            solid[j, i] = True
+
+    for part, W, I in SURFACES:
+        if part in ("water", "pondBed", "canopy", "curtain", "pillar"):
+            continue
+        if W[:, 0].max() < x0 or W[:, 0].min() > x0 + span or W[:, 2].max() < z0 or W[:, 2].min() > z0 + span:
+            continue
+        fill(None, W, I, x0, z0, cell, size, size, mark, mark_wall)
+    # Two-pass chamfer distance, good enough for soft foam bands.
+    far = 1e6
+    d = np.where(solid, 0.0, far)
+    d = d.tolist()
+    a, b = 1.0, 1.4142
+    for j in range(size):
+        row = d[j]
+        for i in range(size):
+            v = row[i]
+            if i:
+                v = min(v, row[i - 1] + a)
+            if j:
+                up = d[j - 1]
+                v = min(v, up[i] + a)
+                if i:
+                    v = min(v, up[i - 1] + b)
+                if i < size - 1:
+                    v = min(v, up[i + 1] + b)
+            row[i] = v
+    for j in range(size - 1, -1, -1):
+        row = d[j]
+        for i in range(size - 1, -1, -1):
+            v = row[i]
+            if i < size - 1:
+                v = min(v, row[i + 1] + a)
+            if j < size - 1:
+                down = d[j + 1]
+                v = min(v, down[i] + a)
+                if i < size - 1:
+                    v = min(v, down[i + 1] + b)
+                if i:
+                    v = min(v, down[i - 1] + b)
+            row[i] = v
+    field = np.clip(np.array(d) * cell, 0, 255).astype("u1")
+    print("water map cell", round(cell, 1), "solid", int(solid.sum()), "y", y, "radius", radius)
+    return {"x0": x0, "z0": z0, "span": span, "size": size, "y": y, "cx": cx, "cz": cz, "radius": radius, "field": b64(field)}
+
+
+WATER_MAP = water_map()
+
+
+# ---------------------------------------------------------------- Scattered grass and mushrooms, shared with Scripts/ue/build_foliage.py
+def scatter():
+    """UE axes: x, y, ground height, yaw, size. Fixed seed, so the sample and the level always match."""
+    rng = random.Random(20261105)
+    grass, mushrooms = [], []
+
+    def good_cells(region):
+        o, h = region["owner"], region["height"]
+        cells = []
+        for j in range(1, region["h"] - 1):
+            for i in range(1, region["w"] - 1):
+                if o[j, i] and o[j, i + 1] and o[j, i - 1] and o[j + 1, i] and o[j - 1, i]:
+                    if max(abs(h[j, i + 1] - h[j, i - 1]), abs(h[j + 1, i] - h[j - 1, i])) < 20:
+                        cells.append((j, i))
+        return cells
+
+    def place(region, j, i, out, spread, size):
+        x = region["x0"] + (i + .5) * region["cell"] + rng.uniform(-spread, spread)
+        z = region["z0"] + (j + .5) * region["cell"] + rng.uniform(-spread, spread)
+        out.append([round(x, 1), round(z, 1), round(float(region["height"][j, i]), 1), rng.randrange(360), round(rng.uniform(*size), 2)])
+
+    for region, grass_count, mushroom_groups in zip(GROUND, (170, 130, 50), (7, 6, 2)):
+        cells = good_cells(region)
+        rng.shuffle(cells)
+        taken = []
+
+        def apart(j, i, gap):
+            return all((j - a) ** 2 + (i - b) ** 2 >= gap ** 2 for a, b in taken)
+
+        count = 0
+        for j, i in cells:
+            if count >= mushroom_groups:
+                break
+            if apart(j, i, 30):
+                taken.append((j, i))
+                count += 1
+                for _ in range(rng.choice((2, 3))):
+                    place(region, j, i, mushrooms, 45, (0.8, 1.2))
+        count = 0
+        for j, i in cells:
+            if count >= grass_count:
+                break
+            if apart(j, i, 4):
+                taken.append((j, i))
+                count += 1
+                place(region, j, i, grass, 8, (0.8, 1.5))
+    return grass, mushrooms
+
+
+SCATTER_GRASS, SCATTER_MUSHROOMS = scatter()
+share = os.path.join(out, "..", "..", "ue", "data", "ground_scatter.json")
+with open(share, "w", encoding="utf-8") as fh:
+    json.dump({"grass": SCATTER_GRASS, "mushroom": SCATTER_MUSHROOMS}, fh, separators=(",", ":"))
+print("scatter grass", len(SCATTER_GRASS), "mushrooms", len(SCATTER_MUSHROOMS))
+GRASS_SPOTS = [(-300, -4700, 451, 462, 0), (-560, -4740, 451, 462, 70), (-430, -4910, 451, 462, 150), (-250, -4850, 451, 462, 230)]
+MUSHROOM_SPOTS = [(-420, -4750, 451, 497, 20), (-360, -4820, 451, 497, 140), (-500, -4830, 451, 497, 260)]
+all_grass = GRASS_SPOTS + [(x, y, z, z + 11 * k, yaw) for x, y, z, yaw, k in SCATTER_GRASS]
+all_mushrooms = MUSHROOM_SPOTS + [(x, y, z, z + 46 * k, yaw) for x, y, z, yaw, k in SCATTER_MUSHROOMS]
+# Boxes read back from the merged level: two plants at the water court's landing; the first mushrooms and grass of each list are the wood court's own.
+courts += [
+    build("plant_round", "plant_round", ((r".*", "plantRound"),), np.eye(4), fits=fit_to_level("plant_round", [(3933, 258, 150, 256, 0)])),
+    build("plant_pine", "plant_pine", ((r".*", "plantPine"),), np.eye(4), fits=fit_to_level("plant_pine", [(3734, -42, 150, 248, 0)])),
+    build("mushroom", "prop_mushroom", ((r".*", "propMushroom"),), np.eye(4), fits=fit_to_level("prop_mushroom", all_mushrooms), base_count=len(MUSHROOM_SPOTS)),
+    build("grass", "prop_grass", ((r".*", "propGrass"),), np.eye(4), fits=fit_to_level("prop_grass", all_grass), base_count=len(GRASS_SPOTS)),
+]
 result = {
-    "courts": [
-        build("wind", "fengling", WIND, T_WIND),
-        build("wood", "luoye", WOOD, T_WOOD),
-        build("water", "jingshui", WATER, T_WATER, lotus_stairs),
-        build("tower", "tower", ((r".*", "tower"),), T_TOWER),
-        # Boxes read back from the merged level: two plants at the water court's landing, mushrooms and grass in the wood court.
-        build("plant_round", "plant_round", ((r".*", "plantRound"),), np.eye(4), fits=fit_to_level("plant_round", [(3933, 258, 150, 256, 0)])),
-        build("plant_pine", "plant_pine", ((r".*", "plantPine"),), np.eye(4), fits=fit_to_level("plant_pine", [(3734, -42, 150, 248, 0)])),
-        build("mushroom", "prop_mushroom", ((r".*", "propMushroom"),), np.eye(4), fits=fit_to_level("prop_mushroom", [(-420, -4750, 451, 497, 20), (-360, -4820, 451, 497, 140), (-500, -4830, 451, 497, 260)])),
-        build("grass", "prop_grass", ((r".*", "propGrass"),), np.eye(4), fits=fit_to_level("prop_grass", [(-300, -4700, 451, 462, 0), (-560, -4740, 451, 462, 70), (-430, -4910, 451, 462, 150), (-250, -4850, 451, 462, 230)])),
-    ],
+    "courts": courts,
     "prims": prims,
     "veg": veg,
+    "ground": [{"name": g["name"], "parts": g["parts"], "x0": g["x0"], "z0": g["z0"], "cell": g["cell"], "w": g["w"], "h": g["h"],
+                "height": b64(g["height"]), "owner": b64(g["owner"])} for g in GROUND],
+    "water": WATER_MAP,
 }
 with open(f"{out}/garden.json", "w", encoding="utf-8") as fh:
     json.dump(result, fh, separators=(",", ":"), ensure_ascii=False)

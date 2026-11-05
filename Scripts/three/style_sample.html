@@ -36,6 +36,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px 
 .row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 40px; gap: 8px; align-items: center; }
 .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 input[type=range] { width: 100%; accent-color: var(--accent); }
+select { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px; min-width: 0; }
 label.check { display: flex; gap: 8px; align-items: center; }
 h2 { font-size: 12px; letter-spacing: 0.06em; color: var(--muted); margin: 6px 0 0; font-weight: 600; }
 .swatches { display: grid; grid-template-columns: 1fr 34px 34px; gap: 5px 8px; align-items: center; }
@@ -86,7 +87,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 13px; }
 <div class="bar" id="panel" hidden>
   <label class="check"><input id="gray" type="checkbox"> 看黑白（检查明度区分）</label>
   <details open><summary>渲染风格</summary><div><div class="choices" id="styles"></div></div></details>
-  <details open><summary>配色方案</summary><div><div class="choices" id="palettes"></div><p class="note">换方案会清掉单个部件的改动。</p></div></details>
+  <details open><summary>配色方案</summary><div><div class="choices" id="palettes"></div><p class="note">「美术定稿」是美术确认的参数，选它会同时恢复风格和拉条。换方案会清掉单个部件的改动。</p></div></details>
   <details open><summary>调色盘</summary><div>
     <div class="roles" id="roles"></div>
     <div class="picked"><span id="pickedName"></span><span class="segment" id="pickedState" hidden><button id="pickB">渐变起点</button><button id="pickB2">渐变终点</button><button id="pickA">沉寂色</button></span><input id="pickColor" type="color" aria-label="自选颜色"></div>
@@ -95,6 +96,16 @@ summary { cursor: pointer; font-weight: 600; font-size: 13px; }
   <details open><summary>明度和彩度</summary><div id="colorRows">
     <div id="valueStrip" aria-label="各部件的明度分布"></div>
     <p class="note" id="valueNote"></p>
+  </div></details>
+  <details open><summary>地面和水效果</summary><div id="groundRows">
+    <p class="note">这些是模型外新增的效果，模型形状不变。在地面上移动鼠标会拨开草，点击地面或水面会发出聆听波纹。</p>
+    <div id="groundPicks" style="display:grid;gap:6px"></div>
+    <h2>水面</h2>
+    <div class="choices" id="waterModes"></div>
+    <label class="check"><input id="scatter" type="checkbox" checked> 地表植被（蘑菇和草丛，和 UE 同一份坐标）</label>
+    <label class="check"><input id="fx" type="checkbox" checked> 飘落和漂浮特效</label>
+    <label class="check"><input id="anim" type="checkbox" checked> 动画</label>
+    <div class="row"><span>画质</span><select id="quality" aria-label="画质"><option value="low">低</option><option value="mid">中</option><option value="high">高</option></select><span></span></div>
   </div></details>
   <details open><summary>单独调部件</summary><div>
     <div class="parts" id="parts"></div>
@@ -261,6 +272,10 @@ const SKY_SILENT = { top: '#aeb9bf', mid: '#c9cfcf', low: '#dbdcd6', far: '#a7b4
 
 const shared = {
   uRestore: { value: 1 }, uClayK: { value: 1 }, uGrainK: { value: 1 }, uRimK: { value: 1 },
+  uTime: { value: 0 }, uWindK: { value: 1 }, uPointer: { value: new THREE.Vector3() }, uPointerK: { value: 0 }, uPushR: { value: 240 },
+  uRipples: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uRingR: { value: 700 },
+  uGrassH: { value: 16 }, uFurCell: { value: 7 }, uFoam: { value: new THREE.Color() },
+  uFlowerA: { value: new THREE.Color() }, uFlowerB: { value: new THREE.Color() }, uFlowerC: { value: new THREE.Color() },
   uMistFar: { value: new THREE.Color() }, uGradK: { value: 1 }, uCel: { value: 0 }, uCelSoft: { value: 0.05 }, uCelGain: { value: 0.6 }, uShadowTint: { value: new THREE.Color('#7f78d0') }, uShadowMix: { value: 0.5 },
 };
 
@@ -271,6 +286,21 @@ float eN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(mix(eH(i),eH(i+vec3(1,0,0)),f.x),mix(eH(i+vec3(0,1,0)),eH(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(eH(i+vec3(0,0,1)),eH(i+vec3(1,0,1)),f.x),mix(eH(i+vec3(0,1,1)),eH(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float eClay(vec3 p){return eN(p)*.68+eN(p*2.7+7.)*.32;}
+`;
+// Waves spreading from clicks: each ripple is x, z, age from 0 to 1, strength.
+const RINGS = /* glsl */`
+uniform float uTime, uRingR;
+uniform vec4 uRipples[6];
+float eRingAt(vec2 p, float width){
+  float sum = 0.;
+  for(int i = 0; i < 6; i++){
+    vec4 r = uRipples[i];
+    if(r.w <= 0. || r.z < 0.) continue;
+    float reach = uRingR * sqrt(r.z);
+    sum += r.w * (1. - r.z) * smoothstep(width, 0., abs(length(p - r.xy) - reach));
+  }
+  return sum;
+}
 `;
 
 function makeMaterial(g) {
@@ -285,11 +315,18 @@ function makeMaterial(g) {
     uB1: { value: new THREE.Color() }, uB2: { value: new THREE.Color() },
     uClay: { value: g.clay }, uClayScale: { value: g.clayScale }, uGrain: { value: g.grain }, uGrainScale: { value: g.grainScale },
     uRim: { value: g.rim }, uPatch: { value: g.patch }, uPatchK: { value: g.patchK ?? 0.3 }, uFarK: { value: g.far ?? 0 }, uEmit: { value: g.emit ?? 0 },
+    uFlowerK: { value: 0 },
   };
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, shared, g.u);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aGrad;\nvarying vec3 vEW;\nvarying float vEG;')
+      .replace('#include <common>', '#include <common>\nattribute float aGrad;\nvarying vec3 vEW;\nvarying float vEG;\n' + (g.bob ? RINGS : ''))
+      .replace('#include <project_vertex>', g.bob ? /* glsl */`
+        // Leaves rock on the water and lift when a ripple passes.
+        vec4 eBob = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+        eBob.y += sin(uTime * 1.1 + eBob.x * .02 + eBob.z * .017) * 1.2 + eRingAt(eBob.xz, 170.) * 12.;
+        vec4 mvPosition = viewMatrix * eBob;
+        gl_Position = projectionMatrix * mvPosition;` : '#include <project_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec4 eWp = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
@@ -302,8 +339,11 @@ function makeMaterial(g) {
         varying vec3 vEW;
         varying float vEG;
         uniform float uRestore, uClayK, uGrainK, uRimK, uClay, uClayScale, uGrain, uGrainScale, uRim, uPatch, uPatchK, uFarK, uEmit, uGradK, uCel, uCelSoft, uCelGain, uShadowMix;
-        uniform vec3 uA1, uA2, uB1, uB2, uShadowTint, uMistFar;
-        ${NOISE}`)
+        uniform vec3 uA1, uA2, uB1, uB2, uShadowTint, uMistFar, uFoam, uFlowerA, uFlowerB, uFlowerC;
+        uniform float uFlowerK;
+        ${g.water ? 'uniform sampler2D uSdf; uniform vec4 uSdfRect; uniform float uWaterMode;' : ''}
+        ${NOISE}
+        ${RINGS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         // Each part blends along its own gradient; soft patches keep the blend from looking machine-made.
         float ePatch = eClay(vEW / uPatch) - .5;
@@ -312,6 +352,21 @@ function makeMaterial(g) {
         float ePix = length(fwidth(vEW));
         float eGrainFade = clamp(uGrainScale / max(ePix * 1.5, 1e-3), 0.0, 1.0) * uGrainK;
         eBase *= 1.0 + (eN(vEW / uGrainScale) - .5) * uGrain * .5 * eGrainFade;
+        vec3 eFlowerLight = vec3(0.);
+        if (uFlowerK > .5) {
+          // Moss patches and small flowers, drawn on the ground itself.
+          eBase *= mix(.84, 1.08, eClay(vec3(vEW.xz / 95., 2.)));
+          vec2 q = vEW.xz / 38.;
+          vec2 id = floor(q), f = fract(q) - .5;
+          vec2 c = vec2(eH(vec3(id, 5.)), eH(vec3(id, 7.))) - .5;
+          float pick = eH(vec3(id, 3.));
+          float patches = smoothstep(.42, .6, eClay(vec3(vEW.xz / 300., 1.)));
+          float size = .1 + .16 * eH(vec3(id, 9.));
+          float dot1 = smoothstep(size, size * .65, length(f - c * .55)) * step(.35, eH(vec3(id, 11.))) * patches;
+          vec3 petal = pick < .34 ? uFlowerA : pick < .67 ? uFlowerB : uFlowerC;
+          eBase = mix(eBase, petal, dot1 * uRestore);
+          eFlowerLight = petal * dot1 * eRingAt(vEW.xz, 110.) * 1.6 * uRestore;
+        }
         diffuseColor.rgb = eBase;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
@@ -323,6 +378,12 @@ function makeMaterial(g) {
             gw += vec3(eN(g + vec3(e2,0,0)) - n0, eN(g + vec3(0,e2,0)) - n0, eN(g + vec3(0,0,e2)) - n0) / (e2 * uGrainScale) * uGrain * eGrainFade;
           }
           vec3 gv = (viewMatrix * vec4(gw, 0.0)).xyz;
+          ${g.water ? `{
+            vec3 wq = vec3(vEW.xz / 55., uTime * .35);
+            float w0 = eClay(wq);
+            vec3 wave = vec3(eClay(wq + vec3(.2, 0., 0.)) - w0, 0., eClay(wq + vec3(0., .2, 0.)) - w0) * 1.1;
+            gv += (viewMatrix * vec4(wave, 0.)).xyz;
+          }` : ''}
           normal = normalize(normal - (gv - dot(gv, normal) * normal));
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -341,14 +402,44 @@ function makeMaterial(g) {
             }
           }
         }
-        outgoingLight += eBase * uEmit;
+        ${g.water ? /* glsl */`{
+          vec3 wLuma = vec3(.2126, .7152, .0722);
+          vec2 wuv = (vEW.xz - uSdfRect.xy) / uSdfRect.zw;
+          float sd = texture2D(uSdf, wuv).r * 255.;
+          float wob = (eClay(vec3(vEW.xz / 70., uTime * .12)) - .5) * 26.;
+          vec3 deep = mix(uA1, uB1, uRestore), shallow = mix(uA2, uB2, uRestore);
+          float lit = clamp(dot(outgoingLight, wLuma) / max(dot(eBase, wLuma), .02), 0., 1.5);
+          float foamK = .35 + .65 * uRestore;
+          if (uWaterMode > 1.5) {
+            // Watercolour: pools of pigment with a darker edge where the paint dried.
+            float t = clamp((sd + wob * 2.) / 300. + (eClay(vec3(vEW.xz / 260., 3.)) - .5) * .7, 0., 1.);
+            vec3 c = mix(shallow, deep, t);
+            c *= 1. - smoothstep(26., 10., sd + wob * .4) * .3;
+            outgoingLight = c * (.72 + .34 * lit);
+          } else if (uWaterMode > .5) {
+            // Cartoon: stepped depth, foam collars and rings moving outward from everything in the water.
+            float steps = floor(clamp((sd + wob) / 210., 0., 1.) * 3. + .5) / 3.;
+            outgoingLight = mix(shallow, deep, steps) * (.58 + .48 * lit);
+            float lines = smoothstep(.93, .985, sin((sd + wob) * .05 - uTime)) * smoothstep(190., 40., sd);
+            float collar = smoothstep(15., 7., sd + wob * .4);
+            outgoingLight = mix(outgoingLight, uFoam, max(collar, lines * .55) * foamK);
+            outgoingLight += uFoam * smoothstep(.62, .78, eClay(vec3(vEW.xz / 150., uTime * .08))) * .07 * foamK;
+          } else {
+            // Glaze: the lit, reflective surface with only a thin bright rim.
+            outgoingLight = mix(outgoingLight, uFoam, smoothstep(14., 6., sd + wob * .4) * .5 * foamK);
+          }
+          outgoingLight = mix(outgoingLight, uFoam, clamp(eRingAt(vEW.xz, 16.) + eRingAt(vEW.xz + 34., 9.) * .5, 0., 1.) * .8 * foamK);
+        }` : ''}
+        outgoingLight += eBase * uEmit + eFlowerLight;
         // The mist sea melts into the sky's mist band towards the horizon.
         outgoingLight = mix(outgoingLight, uMistFar, uFarK * smoothstep(9000.0, 40000.0, length(vEW - cameraPosition)));
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'echoClay';
+  mat.customProgramCacheKey = () => 'echoClay' + (g.water ? 'W' : '') + (g.bob ? 'B' : '');
   return mat;
 }
+G.water.water = true;
+G.lotus.bob = true;
 for (const g of Object.values(G)) g.mat = makeMaterial(g);
 
 // ---------------------------------------------------------------- Renderer and scene
@@ -357,6 +448,8 @@ const maxDpr = lowEnd ? 1.25 : 1.6;
 renderer.setPixelRatio(Math.min(devicePixelRatio, maxDpr));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.VSMShadowMap;
+// Shadows only change with the camera or the light, so animation frames skip them.
+renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
@@ -540,7 +633,7 @@ const finalMat = new THREE.ShaderMaterial({
       }
       float depth=texture2D(tD,uv).x;
       if(depth<1.&&uFog>0.){ float q=lin(uv)/uFogD; c=mix(c,uFogC,1.-exp(-q*q*uFog)); }
-      if(uOutline>0.) c=mix(c,c*uInk,clamp(edge(uv)*uOutline,0.,1.));
+      if(uOutline>0.) c=mix(c,c*uInk,clamp(edge(uv)*uOutline*texture2D(tC,uv).a,0.,1.));
       if(uBloom>0.) c+=texture2D(tB,uv).rgb*uBloom;
       vec2 v=vUv-.5; c*=1.-uVig*dot(v,v)*1.5;
       if(uPaper>0.){
@@ -587,7 +680,8 @@ function invalidate() { dirty = true; }
 
 function renderNow() {
   sky.position.copy(camera.position);
-  fitSun();
+  if (renderer.shadowMap.needsUpdate) fitSun();
+  fxU.uFxScale.value = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   // Air density follows the viewing distance, so the wide view does not vanish in fog.
   finalMat.uniforms.uFogD.value = Math.max(9000, camera.position.distanceTo(controls.target) * 1.8);
   renderer.setRenderTarget(rtScene);
@@ -621,13 +715,27 @@ function renderNow() {
   fsDraw(finalMat, null);
 }
 
-function loop() {
+let lastFrame = 0, lastStep = 0, repaint = false;
+function loop(now) {
   requestAnimationFrame(loop);
-  if (dirty && rtScene) { dirty = false; renderNow(); }
+  const dt = Math.min((now - lastStep) / 1000 || 0, 0.1);
+  lastStep = now;
+  const anim = $('anim').checked;
+  if (anim) shared.uTime.value += dt;
+  const active = stepEffects(dt);
+  if (!rtScene) return;
+  if (dirty || repaint || ((anim || active) && now - lastFrame >= 33)) {
+    lastFrame = now;
+    renderer.shadowMap.needsUpdate = dirty;
+    dirty = false;
+    repaint = false;
+    renderNow();
+  }
 }
 
 // ---------------------------------------------------------------- Load the court
-const canopyMeshes = [];
+const canopyMeshes = [], scatterMeshes = [], growthSources = [];
+const GROWS_ON = { ground: 'wind', woodLawn: 'wood', woodMound: 'wood', hubTop: 'hub' };
 function buildCourt(meshes, bin) {
   const root = new THREE.Group();
   const M = new THREE.Matrix4();
@@ -647,6 +755,8 @@ function buildCourt(meshes, bin) {
     obj.frustumCulled = false;
     root.add(obj);
     if (m.part === 'canopy') canopyMeshes.push(obj);
+    if (m.baseCount !== undefined) scatterMeshes.push({ obj, base: m.baseCount, total: m.instances.length });
+    if (GROWS_ON[m.part]) growthSources.push({ key: m.part, geo, matrices: m.instances });
   }
   scene.add(root);
 }
@@ -687,6 +797,7 @@ function buildPrims(prims) {
     obj.receiveShadow = !g.noShadow;
     obj.frustumCulled = false;
     scene.add(obj);
+    if (GROWS_ON[key]) growthSources.push({ key, geo: obj.geometry, matrices: list });
   }
   const sea = new THREE.CircleGeometry(90000, 128).rotateX(-Math.PI / 2);
   sea.deleteAttribute('uv');
@@ -747,6 +858,399 @@ function buildVegetation(veg) {
   scene.add(vegRoot);
 }
 
+// ---------------------------------------------------------------- Ground effects
+// Three looks per area, all added on top of the unchanged models: layered fur, moving blades, or flowers drawn on the ground.
+const QUALITY = { low: { layers: 6, blades: 20000, points: 300, dpr: 1 }, mid: { layers: 10, blades: 50000, points: 800, dpr: 1.25 }, high: { layers: 14, blades: 110000, points: 1500, dpr: maxDpr } };
+const MAX_LAYERS = 14;
+const GROUND_MODES = { fur: '绒毯', blade: '草浪', flower: '花甸', none: '无' };
+const WATER_MODES = { 0: '釉面', 1: '卡通涟漪', 2: '水彩' };
+const BEND = /* glsl */`
+uniform float uWindK, uPointerK, uPushR, uRestore;
+uniform vec3 uPointer;
+vec3 eBend(vec3 w, float h){
+  vec2 p = w.xz;
+  float gust = sin(dot(p, vec2(.011, .017)) + uTime * 1.4) + .5 * sin(dot(p, vec2(-.023, .013)) + uTime * 2.3);
+  vec2 off = vec2(.85, .53) * (gust * .6 + .5) * uWindK * h * h * 14.;
+  vec2 to = p - uPointer.xz;
+  float d = length(to);
+  float k = uPointerK * smoothstep(uPushR, uPushR * .2, d);
+  vec2 away = d > 1. ? to / d : vec2(0.);
+  float ring = eRingAt(p, 90.);
+  off += away * k * h * 26.;
+  for(int i = 0; i < 6; i++){
+    vec4 r = uRipples[i];
+    if(r.w > 0. && r.z >= 0.){
+      vec2 fromR = p - r.xy;
+      float l = length(fromR);
+      if(l > 1.) off += fromR / l * r.w * (1. - r.z) * smoothstep(90., 0., abs(l - uRingR * sqrt(r.z))) * h * 20.;
+    }
+  }
+  return vec3(off.x, -k * h * 6. - ring * h * 2., off.y);
+}
+`;
+const TONE = /* glsl */`{
+  vec3 eLuma = vec3(.2126, .7152, .0722);
+  float eY = dot(outgoingLight, eLuma) / max(dot(eBase, eLuma), .02);
+  vec3 eDark = mix(vec3(1.0), uShadowTint, uShadowMix);
+  if (uCel > .5) {
+    float x = clamp(eY * uCelGain, 0.0, .999) * uCel, fl = floor(x);
+    float q = (fl + smoothstep(.5 - uCelSoft, .5 + uCelSoft, x - fl)) / uCel;
+    outgoingLight = eBase * mix(eDark, vec3(1.0), q) * mix(.62, 1.12, q);
+  } else {
+    outgoingLight *= mix(eDark, vec3(1.0), smoothstep(.12, .85, eY));
+  }
+}`;
+// Grass takes its colours from the part it grows on, so the palette and part controls keep working.
+function makeGrowth(g, kind, region) {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide });
+  const own = { uMask: { value: region.mask }, uMaskRect: { value: region.rect } };
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, shared, g.u, own);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute float aGrad;
+        ${kind === 'fur' ? 'attribute float aLayer;' : 'attribute float aTall;'}
+        uniform float uGrassH;
+        varying vec3 vEW;
+        varying float vEG, vEH;
+        ${RINGS}
+        ${BEND}`)
+      .replace('#include <project_vertex>', kind === 'fur' ? /* glsl */`
+        vec4 eP = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+        float eH0 = aLayer;
+        eP.xyz += vec3(0., 1., 0.) * uGrassH * (.35 + .65 * uRestore) * eH0 + eBend(eP.xyz, eH0);
+        vEW = eP.xyz; vEH = eH0; vEG = aGrad;
+        vec4 mvPosition = viewMatrix * eP;
+        gl_Position = projectionMatrix * mvPosition;` : /* glsl */`
+        float eH0 = transformed.y;
+        vec3 eT0 = transformed;
+        eT0.y = eH0 * uGrassH * 2.2 * aTall * (.35 + .65 * uRestore);
+        vec4 eP = modelMatrix * instanceMatrix * vec4(eT0, 1.0);
+        eP.xyz += eBend(eP.xyz, eH0) * 1.5;
+        vEW = eP.xyz; vEH = eH0; vEG = eH0;
+        vec4 mvPosition = viewMatrix * eP;
+        gl_Position = projectionMatrix * mvPosition;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vEW;
+        varying float vEG, vEH;
+        uniform float uRestore, uPatch, uPatchK, uGradK, uCel, uCelSoft, uCelGain, uShadowMix, uFurCell;
+        uniform vec3 uA1, uA2, uB1, uB2, uShadowTint;
+        uniform sampler2D uMask;
+        uniform vec4 uMaskRect;
+        ${NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${kind === 'fur' ? /* glsl */`
+        if (texture2D(uMask, (vEW.xz - uMaskRect.xy) / uMaskRect.zw).r < .5) discard;
+        {
+          // Far away the strands merge into coarser tufts, and the upper layers are skipped.
+          float px = length(fwidth(vEW.xz));
+          if (px > uFurCell * 5. && vEH > .35) discard;
+          float cell = uFurCell * pow(2., max(ceil(log2(px * 1.4 / uFurCell)), 0.));
+          vec2 q = vEW.xz / cell;
+          vec2 id = floor(q), f = fract(q) - .5;
+          float tall = eH(vec3(id, 1.)) * (.45 + .75 * eClay(vec3(vEW.xz / 80., 4.)));
+          if (vEH > tall || length(f) > (1. - vEH / max(tall, .001)) * .62) discard;
+        }` : ''}
+        float ePatch = eClay(vEW / uPatch) - .5;
+        float eT = clamp(.5 + (vEG - .5) * uGradK + ePatch * uPatchK, 0.0, 1.0);
+        vec3 eBase = mix(mix(uA1, uA2, eT), mix(uB1, uB2, eT), uRestore) * mix(.72, 1.12, vEH);
+        diffuseColor.rgb = eBase;`)
+      .replace('#include <opaque_fragment>', `${TONE}
+        #include <opaque_fragment>
+        gl_FragColor.a = 0.;`);
+  };
+  mat.customProgramCacheKey = () => 'echoGrowth' + kind;
+  return mat;
+}
+
+const regions = {};
+let quality = lowEnd ? 'low' : 'mid';
+function initGround(meta) {
+  for (const data of meta.ground) {
+    const unpack = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    const owner = unpack(data.owner);
+    const heightBytes = unpack(data.height);
+    const height = new Float32Array(heightBytes.buffer, heightBytes.byteOffset, data.w * data.h);
+    const maskBytes = owner.map(v => (v ? 255 : 0));
+    const mask = new THREE.DataTexture(maskBytes, data.w, data.h, THREE.RedFormat, THREE.UnsignedByteType);
+    mask.minFilter = mask.magFilter = THREE.LinearFilter;
+    mask.needsUpdate = true;
+    regions[data.name] = { ...data, owner, heightMap: height, mask, rect: new THREE.Vector4(data.x0, data.z0, data.w * data.cell, data.h * data.cell), mode: 'fur', fur: [], blades: [] };
+  }
+  const M = new THREE.Matrix4();
+  for (const source of growthSources) {
+    const region = regions[GROWS_ON[source.key]];
+    const g = G[source.key];
+    const geo = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal', 'aGrad']) geo.setAttribute(name, source.geo.getAttribute(name));
+    geo.setIndex(source.geo.getIndex());
+    const n = source.matrices.length;
+    const layers = new THREE.InstancedBufferAttribute(new Float32Array(n * MAX_LAYERS), 1);
+    geo.setAttribute('aLayer', layers);
+    const obj = new THREE.InstancedMesh(geo, makeGrowth(g, 'fur', region), n * MAX_LAYERS);
+    for (let i = 0; i < n * MAX_LAYERS; i++) obj.setMatrixAt(i, M.fromArray(source.matrices[i % n]));
+    obj.receiveShadow = true;
+    obj.frustumCulled = false;
+    obj.userData = { n, layers };
+    scene.add(obj);
+    region.fur.push(obj);
+  }
+  const water = meta.water;
+  const field = Uint8Array.from(atob(water.field), c => c.charCodeAt(0));
+  const sdf = new THREE.DataTexture(field, water.size, water.size, THREE.RedFormat, THREE.UnsignedByteType);
+  sdf.minFilter = sdf.magFilter = THREE.LinearFilter;
+  sdf.needsUpdate = true;
+  G.water.u.uSdf = { value: sdf };
+  G.water.u.uSdfRect = { value: new THREE.Vector4(water.x0, water.z0, water.span, water.span) };
+  G.water.u.uWaterMode = { value: 1 };
+  waterInfo = water;
+  buildFx();
+}
+let waterInfo = null;
+
+function bladeGeometry() {
+  // A narrow leaf in four steps, with an upward normal so a field of them shades softly, like the clay ground.
+  const steps = 4, pos = [], idx = [], grad = [];
+  for (let i = 0; i <= steps; i++) {
+    const y = i / steps, w = (1 - y * y) * 0.5;
+    pos.push(-w, y, 0, w, y, 0);
+    grad.push(y, y);
+  }
+  for (let i = 0; i < steps; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(pos.length / 3).fill(0).flatMap(() => [0, 1, 0]), 3));
+  g.setAttribute('aGrad', new THREE.Float32BufferAttribute(grad, 1));
+  g.setIndex(idx);
+  return g;
+}
+function buildBlades(region) {
+  for (const obj of region.blades) { scene.remove(obj); obj.geometry.dispose(); }
+  region.blades = [];
+  const totalOpen = Object.values(regions).reduce((sum, r) => sum + r.owner.reduce((a, v) => a + (v ? 1 : 0), 0) * r.cell * r.cell, 0);
+  region.parts.forEach((key, partIndex) => {
+    const cells = [];
+    region.owner.forEach((v, i) => { if (v === partIndex + 1) cells.push(i); });
+    if (!cells.length) return;
+    const count = Math.round(QUALITY[quality].blades * cells.length * region.cell * region.cell / totalOpen);
+    const geo = bladeGeometry();
+    const tall = new Float32Array(count);
+    const obj = new THREE.InstancedMesh(geo, makeGrowth(G[key], 'blade', region), count);
+    const T = new THREE.Object3D();
+    let seed = 12345 + partIndex;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let n = 0; n < count; n++) {
+      const cell = cells[Math.floor(rnd() * cells.length)];
+      const i = cell % region.w, j = Math.floor(cell / region.w);
+      T.position.set(region.x0 + (i + rnd()) * region.cell, region.heightMap[cell] - 1, region.z0 + (j + rnd()) * region.cell);
+      T.rotation.set(0, rnd() * Math.PI * 2, 0);
+      const w = 5 + rnd() * 5;
+      T.scale.set(w, 1, w);
+      T.updateMatrix();
+      obj.setMatrixAt(n, T.matrix);
+      tall[n] = 0.7 + rnd() * 0.7;
+    }
+    geo.setAttribute('aTall', new THREE.InstancedBufferAttribute(tall, 1));
+    obj.receiveShadow = true;
+    obj.frustumCulled = false;
+    scene.add(obj);
+    region.blades.push(obj);
+  });
+}
+function setGroundMode(name, mode) {
+  const region = regions[name];
+  region.mode = mode;
+  if (mode === 'blade' && !region.blades.length) buildBlades(region);
+  for (const obj of region.fur) obj.visible = mode === 'fur';
+  for (const obj of region.blades) obj.visible = mode === 'blade';
+  for (const key of region.parts) G[key].u.uFlowerK.value = mode === 'flower' ? 1 : 0;
+  const pick = $('ground_' + name);
+  if (pick) pick.value = mode;
+  invalidate();
+}
+function setWaterMode(mode) {
+  G.water.u.uWaterMode.value = +mode;
+  document.querySelectorAll('#waterModes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === String(mode))));
+  repaint = true;
+  invalidate();
+}
+function setQuality(next) {
+  quality = next;
+  $('quality').value = next;
+  const q = QUALITY[next];
+  for (const region of Object.values(regions)) {
+    for (const obj of region.fur) {
+      const { n, layers } = obj.userData;
+      obj.count = n * q.layers;
+      for (let i = 0; i < n * q.layers; i++) layers.array[i] = (Math.floor(i / n) + 1) / q.layers;
+      layers.needsUpdate = true;
+    }
+    if (region.mode === 'blade' || region.blades.length) { buildBlades(region); for (const obj of region.blades) obj.visible = region.mode === 'blade'; }
+  }
+  if (fxPoints) fxPoints.geometry.setDrawRange(0, q.points);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, q.dpr));
+  resize();
+}
+
+// ---------------------------------------------------------------- Drifting effects: petals, leaves, fireflies, pollen
+const fxU = {
+  uTime: shared.uTime, uRestore: shared.uRestore, uFxScale: { value: 1000 },
+  uFxC: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] },
+};
+let fxPoints = null;
+function buildFx() {
+  const areas = [
+    { kind: 0, at: [-5805, 720, 145], r: 2100, share: 0.3 }, { kind: 1, at: [0, 560, -6000], r: 1500, share: 0.3 },
+    { kind: 2, at: [5333, 165, -42], r: 1500, share: 0.25 }, { kind: 3, at: [0, 820, 0], r: 1250, share: 0.15 },
+  ];
+  const count = QUALITY.high.points, pos = new Float32Array(count * 3), kinds = new Float32Array(count), rnd = new Float32Array(count * 4);
+  let seed = 777;
+  const next = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // Shuffled together, so a lower quality keeps the same mix of effects.
+  for (let i = 0; i < count; i++) {
+    let roll = next(), area = areas[0];
+    for (const a of areas) { if (roll < a.share) { area = a; break; } roll -= a.share; }
+    const angle = next() * Math.PI * 2, r = Math.sqrt(next()) * area.r;
+    pos.set([area.at[0] + Math.cos(angle) * r, area.at[1], area.at[2] + Math.sin(angle) * r], i * 3);
+    kinds[i] = area.kind;
+    rnd.set([next(), next(), next(), next()], i * 4);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aKind', new THREE.BufferAttribute(kinds, 1));
+  geo.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 4));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: fxU,
+    vertexShader: /* glsl */`
+      attribute float aKind; attribute vec4 aRnd;
+      uniform float uTime, uRestore, uFxScale; uniform vec3 uFxC[4];
+      varying vec3 vC; varying float vA, vSpin, vKind;
+      void main(){
+        vec3 p = position; float t = uTime; float size = 4.;
+        if (aKind < 1.5) {
+          float H = aKind < .5 ? 520. : 640.;
+          float f = fract(aRnd.y + t * (aKind < .5 ? 34. : 46.) * (.7 + .6 * aRnd.x) / H);
+          p.y += H * (1. - f);
+          p.x += sin(t * .7 + aRnd.z * 6.3) * 70. + (f - .5) * 160.;
+          p.z += cos(t * .6 + aRnd.w * 6.3) * 70.;
+          vA = smoothstep(0., .08, f) * smoothstep(1., .92, f);
+          vSpin = t * (1. + aRnd.x) + aRnd.z * 6.3;
+          size = aKind < .5 ? 11. : 15.;
+        } else if (aKind < 2.5) {
+          p.x += sin(t * .5 + aRnd.x * 6.3) * 90.;
+          p.z += cos(t * .4 + aRnd.y * 6.3) * 90.;
+          p.y += sin(t * .9 + aRnd.z * 6.3) * 40. + 40. + aRnd.w * 220.;
+          vA = .25 + .75 * pow(.5 + .5 * sin(t * 2. + aRnd.x * 30.), 3.);
+          vSpin = 0.; size = 9.;
+        } else {
+          float f = fract(aRnd.y + t * .03 * (.6 + aRnd.x));
+          p.y += f * 700.;
+          p.x += sin(t * .4 + aRnd.z * 6.3) * 60.;
+          p.z += cos(t * .3 + aRnd.w * 6.3) * 60.;
+          vA = smoothstep(0., .1, f) * smoothstep(1., .8, f) * .8;
+          vSpin = 0.; size = 4.;
+        }
+        vA *= uRestore;
+        vKind = aKind;
+        vC = uFxC[int(aKind + .5)];
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(size * uFxScale / max(-mv.z, 1.), 1., 48.);
+      }`,
+    fragmentShader: /* glsl */`
+      varying vec3 vC; varying float vA, vSpin, vKind;
+      void main(){
+        vec2 q = gl_PointCoord - .5;
+        float a;
+        vec3 c = vC;
+        if (vKind < 1.5) {
+          float s = sin(vSpin), k = cos(vSpin);
+          q = vec2(q.x * k - q.y * s, q.x * s + q.y * k);
+          a = smoothstep(.5, .42, length(q * vec2(1., 2.3)));
+        } else {
+          a = smoothstep(.5, 0., length(q));
+          if (vKind < 2.5) c *= 2.6;
+        }
+        if (a * vA < .01) discard;
+        gl_FragColor = vec4(c, a * vA);
+      }`,
+  });
+  fxPoints = new THREE.Points(geo, mat);
+  fxPoints.frustumCulled = false;
+  fxPoints.renderOrder = 5;
+  geo.setDrawRange(0, QUALITY[quality].points);
+  scene.add(fxPoints);
+}
+
+// ---------------------------------------------------------------- Pointer: lean the grass, click to send listening rings
+const rayFrom = new THREE.Vector3(), rayDir = new THREE.Vector3();
+let pointerTarget = 0, pressX = 0, pressY = 0;
+const ripples = [];
+function heightAt(region, x, z) {
+  const i = Math.floor((x - region.x0) / region.cell), j = Math.floor((z - region.z0) / region.cell);
+  if (i < 0 || j < 0 || i >= region.w || j >= region.h) return null;
+  const y = region.heightMap[j * region.w + i];
+  return y > -9e4 ? y : null;
+}
+// Walks the view ray over the ground maps; plain flat water is solved directly.
+function pickSurface(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  rayFrom.setFromMatrixPosition(camera.matrixWorld);
+  rayDir.set((clientX - rect.left) / rect.width * 2 - 1, -(clientY - rect.top) / rect.height * 2 + 1, 0.5).unproject(camera).sub(rayFrom).normalize();
+  let best = null, bestT = Infinity;
+  for (const region of Object.values(regions)) {
+    const step = region.cell * 1.5;
+    const size = Math.hypot(region.w, region.h) * region.cell;
+    const toward = Math.hypot(region.x0 + region.w * region.cell / 2 - rayFrom.x, region.z0 + region.h * region.cell / 2 - rayFrom.z);
+    const start = Math.max(toward - size, 0) / Math.max(Math.hypot(rayDir.x, rayDir.z), 0.05);
+    for (let t = start, n = 0; t < bestT && n < 500; t += step, n++) {
+      const x = rayFrom.x + rayDir.x * t, y = rayFrom.y + rayDir.y * t, z = rayFrom.z + rayDir.z * t;
+      const h = heightAt(region, x, z);
+      if (h !== null && y <= h) { best = [x, h, z]; bestT = t; break; }
+    }
+  }
+  if (rayDir.y < 0 && waterInfo) {
+    const t = (waterInfo.y - rayFrom.y) / rayDir.y;
+    const x = rayFrom.x + rayDir.x * t, z = rayFrom.z + rayDir.z * t;
+    if (t > 0 && t < bestT && Math.hypot(x - waterInfo.cx, z - waterInfo.cz) < waterInfo.radius) best = [x, waterInfo.y, z];
+  }
+  return best;
+}
+function sendRings(x, z) {
+  // Two rings as the planner set: about 1.25 seconds, reaching about 7 metres.
+  ripples.push({ x, z, age: 0 }, { x, z, age: -0.25 });
+  while (ripples.length > 6) ripples.shift();
+}
+canvas.addEventListener('pointermove', e => {
+  if (e.buttons) { pointerTarget = 0; return; }
+  const hit = pickSurface(e.clientX, e.clientY);
+  pointerTarget = hit ? 1 : 0;
+  if (hit) shared.uPointer.value.set(...hit);
+  repaint = true;
+});
+canvas.addEventListener('pointerleave', () => { pointerTarget = 0; });
+canvas.addEventListener('pointerdown', e => { pressX = e.clientX; pressY = e.clientY; pointerTarget = 0; });
+canvas.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - pressX, e.clientY - pressY) > 6) return;
+  const hit = pickSurface(e.clientX, e.clientY);
+  if (hit) sendRings(hit[0], hit[2]);
+});
+// Eases the pointer and ages ripples. True while something still needs drawing with the animation off.
+function stepEffects(dt) {
+  const k = shared.uPointerK;
+  const eased = k.value + (pointerTarget - k.value) * Math.min(dt * 6, 1);
+  const moving = Math.abs(eased - k.value) > 0.002;
+  k.value = eased;
+  for (const r of ripples) r.age += dt / 1.25;
+  while (ripples.length && ripples[0].age >= 1) ripples.shift();
+  shared.uRipples.value.forEach((v, i) => {
+    const r = ripples[i];
+    if (r) v.set(r.x, r.z, r.age, 1); else v.set(0, 0, 0, 0);
+  });
+  return moving || ripples.length > 0;
+}
+
 // ---------------------------------------------------------------- Cameras (level centimetres, Y up)
 const inWind = ([x, y, z]) => [-z - 5805, y + 650, x + 145];
 const CAMS = {
@@ -761,6 +1265,9 @@ const CAMS = {
   '镜水院': { p: [3380, 1020, -1500], t: [5300, 240, -80], fov: 42, focus: 0.5 },
   '荷叶路': { p: [3650, 360, -60], t: [5100, 220, -210], fov: 38, focus: 0.5 },
   '喷泉': { p: [4650, 520, -360], t: [5883, 380, -50], fov: 38, focus: 0.5 },
+  '草地特写': { p: [-1250, 720, -4560], t: [-640, 470, -5090], fov: 34, focus: 0.5 },
+  '中央台地': { p: [1500, 1120, 2150], t: [240, 800, 900], fov: 34, focus: 0.5 },
+  '水面特写': { p: [4120, 430, -640], t: [4700, 150, -300], fov: 38, focus: 0.5 },
   '桥头植物': { p: [3480, 300, -330], t: [3850, 195, 120], fov: 34, focus: 0.5 },
   '蘑菇草丛': { p: [-180, 600, -4480], t: [-420, 465, -4790], fov: 34, focus: 0.5 },
 };
@@ -821,6 +1328,9 @@ const SLIDERS = {
     ['clay', '手捏起伏', 0, 2.5, 0.05, 1], ['grain', '细颗粒', 0, 2.5, 0.05, 1], ['rim', '边缘柔光', 0, 2.5, 0.05, 1], ['outline', '描边', 0, 1.5, 0.01, 0],
     ['paper', '纸纹', 0, 1, 0.01, 0], ['wobble', '线条抖动', 0, 1, 0.01, 0], ['bloom', '辉光', 0, 1.5, 0.01, 0.05], ['fog', '空气雾', 0, 2, 0.01, 0],
   ],
+  groundRows: [
+    ['grassH', '草高', 4, 40, 1, 16], ['furDensity', '绒毛密度', 0.5, 2, 0.05, 1], ['windK', '风力', 0, 2.5, 0.05, 1], ['pushR', '拨开范围', 80, 600, 10, 240],
+  ],
   lightRows: [
     ['sunEl', '太阳高度', 15, 85, 1, 52], ['sunAz', '太阳方位', 0, 360, 1, 218], ['sun', '阳光强度', 0, 4, 0.05, 2.2], ['env', '环境光', 0, 2.5, 0.05, 0.85],
     ['aoAmt', '软阴影强度', 0, 2, 0.05, 1], ['dof', '微缩景深', 0, 2, 0.05, 0.7], ['expo', '曝光', 0.4, 1.8, 0.01, 1],
@@ -852,6 +1362,22 @@ for (const [host, rows] of Object.entries(SLIDERS)) {
 for (const id of ['sunEl', 'sunAz']) $(id).addEventListener('change', () => { rebuildEnv(); invalidate(); });
 
 // ---------------------------------------------------------------- Palette state
+const ART_NAME = '美术定稿';
+let artParams = null;
+// Colours already include the artist's global sliders, so those return to neutral and stay usable from there.
+function applyArtFinal() {
+  setPalette(ART_NAME);
+  setStyle(artParams.风格);
+  const neutral = { lift: 0, chroma: 1, spread: 1, hueShift: 0 };
+  for (const [id, value] of Object.entries(artParams.拉条)) {
+    if (typeof value === 'number' && $(id)) setSlider(id, id in neutral ? neutral[id] : value);
+  }
+  $('veg').checked = !!artParams.拉条.植被;
+  vegRoot.visible = $('veg').checked;
+  applyColors();
+  applyLight();
+  rebuildEnv();
+}
 let palette = {};
 let paletteName = '';
 let target = { kind: 'role', key: 'grass', state: 'b' };
@@ -864,7 +1390,20 @@ function globalAdjust(L, C, H) {
   const pivot = 0.68, spread = +$('spread').value;
   return [pivot + (L - pivot) * spread + +$('lift').value, C * +$('chroma').value, H + +$('hueShift').value];
 }
+// With the artist's final values active, each part starts from its exact exported colours.
+function artColours(g) {
+  const out = { b: [], a: [] };
+  [0, 1].forEach(i => {
+    const own = i ? g.ov.b2 : g.ov.b;
+    const base = hexToLch(own ?? g.art.b[i]);
+    out.b.push(lchToFit(...globalAdjust(base[0] + g.ov.dL, base[1] * g.ov.kC, base[2] + g.ov.dH)));
+    const silent = hexToLch(g.ov.a ?? g.art.a[i]);
+    out.a.push(lchToFit(...globalAdjust(...silent)));
+  });
+  return out;
+}
 function partColours(g) {
+  if (g.art) return artColours(g);
   const pair = g.fixed ? [[g.fixed, 0], [g.fixed, 0]] : g.spec.map(([role, dL]) => [palette[role], dL]);
   const hueStep = g.fixed ? 0 : +$('gradHue').value;
   const out = { b: [], a: [] };
@@ -902,21 +1441,37 @@ function applyColors() {
   const skyB = [mixHex(top, top, 0), mixHex(mid, mid, 0), mixHex(low, low, 0), far, near, mist];
   skyU.uB.value.forEach((v, i) => v.setRGB(...skyB[i]));
   shared.uMistFar.value.setRGB(...mist);
+  shared.uFoam.value.setRGB(...mixHex(palette.light, '#ffffff', 0.4));
+  shared.uFlowerA.value.setRGB(...mixHex(palette.warm, palette.warm, 0));
+  shared.uFlowerB.value.setRGB(...mixHex(palette.sun, palette.sun, 0));
+  shared.uFlowerC.value.setRGB(...mixHex(palette.light, palette.light, 0));
+  const fx = [palette.warm, palette.sun, palette.sun, palette.light];
+  fxU.uFxC.value.forEach((c, i) => c.setRGB(...mixHex(fx[i], fx[i], 0)));
   refreshPaletteUi();
   invalidate();
 }
 function setPalette(name) {
   paletteName = name;
   palette = JSON.parse(JSON.stringify(PALETTES[name]));
-  for (const g of Object.values(G)) { g.ov = freshOverride(g); applyPartMaterial(g); }
+  const art = name === ART_NAME ? artParams?.部件 : null;
+  for (const g of Object.values(G)) {
+    g.ov = freshOverride(g);
+    const exported = art?.[g.name];
+    g.art = exported ? { b: exported.复苏渐变, a: exported.沉寂渐变 } : null;
+    if (exported) { g.ov.rough = exported.粗糙度; g.ov.metal = exported.金属度; g.ov.emit = exported.自发光; }
+    applyPartMaterial(g);
+  }
   document.querySelectorAll('#palettes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.name === name)));
   applyColors();
   rebuildEnv();
   invalidate();
 }
 function assignColour(hex) {
-  if (target.kind === 'role') palette[target.key] = hex;
-  else G[target.key].ov[target.state] = hex;
+  if (target.kind === 'role') {
+    palette[target.key] = hex;
+    // A part using this palette colour leaves the exported values, or the change would have no effect on it.
+    for (const g of Object.values(G)) if (g.spec?.some(([role]) => role === target.key)) g.art = null;
+  } else G[target.key].ov[target.state] = hex;
   document.querySelectorAll('#palettes button').forEach(b => b.setAttribute('aria-pressed', 'false'));
   paletteName = paletteName.endsWith('（已改）') ? paletteName : paletteName + '（已改）';
   applyColors();
@@ -965,7 +1520,7 @@ function refreshPaletteUi() {
   if (values.length) $('valueNote').textContent = `各部件明度分布：跨度 ${Math.round((Math.max(...values) - Math.min(...values)) * 100)}（0 到 100）。蓝线是当前选中的部件。`;
 }
 
-for (const name of Object.keys(PALETTES)) {
+function addPaletteButton(name, first) {
   const b = document.createElement('button');
   b.className = 'palette';
   b.dataset.name = name;
@@ -979,9 +1534,10 @@ for (const name of Object.keys(PALETTES)) {
   const label = document.createElement('span');
   label.textContent = name;
   b.append(strip, label);
-  b.addEventListener('click', () => setPalette(name));
-  $('palettes').append(b);
+  b.addEventListener('click', () => (name === ART_NAME ? applyArtFinal() : setPalette(name)));
+  if (first) $('palettes').prepend(b); else $('palettes').append(b);
 }
+for (const name of Object.keys(PALETTES)) addPaletteButton(name);
 for (const [key, name] of Object.entries(ROLES)) {
   const b = document.createElement('button');
   b.className = 'role';
@@ -1103,6 +1659,10 @@ function applyLight() {
   u.uOutline.value = +$('outline').value;
   u.uPaper.value = +$('paper').value;
   u.uWobble.value = +$('wobble').value;
+  shared.uGrassH.value = +$('grassH').value;
+  shared.uFurCell.value = 7 / +$('furDensity').value;
+  shared.uWindK.value = +$('windK').value;
+  shared.uPushR.value = +$('pushR').value;
   u.uBloom.value = +$('bloom').value;
   u.uFog.value = +$('fog').value;
   u.uGray.value = $('gray').checked ? 1 : 0;
@@ -1113,6 +1673,35 @@ $('restore').addEventListener('input', () => { shared.uRestore.value = +$('resto
 $('restore').addEventListener('change', () => { rebuildEnv(); invalidate(); });
 $('veg').addEventListener('change', () => { vegRoot.visible = $('veg').checked; refreshPaletteUi(); invalidate(); });
 $('ao').addEventListener('change', invalidate);
+$('quality').addEventListener('change', () => setQuality($('quality').value));
+$('anim').addEventListener('change', () => { repaint = true; });
+$('fx').addEventListener('change', () => { fxPoints.visible = $('fx').checked; repaint = true; });
+$('scatter').addEventListener('change', () => applyScatter());
+function applyScatter() {
+  const on = $('scatter').checked;
+  for (const { obj, base, total } of scatterMeshes) obj.count = on ? total : base;
+  invalidate();
+}
+for (const [name, label] of [['wind', '风铃院'], ['wood', '落叶院'], ['hub', '中央台地']]) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const title = document.createElement('span');
+  title.textContent = label;
+  const pick = document.createElement('select');
+  pick.id = 'ground_' + name;
+  pick.setAttribute('aria-label', label + '的地面效果');
+  for (const [mode, text] of Object.entries(GROUND_MODES)) pick.add(new Option(text, mode));
+  pick.addEventListener('change', () => setGroundMode(name, pick.value));
+  row.append(title, pick, document.createElement('span'));
+  $('groundPicks').append(row);
+}
+for (const [mode, text] of Object.entries(WATER_MODES)) {
+  const b = document.createElement('button');
+  b.textContent = text;
+  b.dataset.mode = mode;
+  b.addEventListener('click', () => setWaterMode(mode));
+  $('waterModes').append(b);
+}
 $('canopy').addEventListener('change', () => {
   for (const mesh of canopyMeshes) mesh.visible = $('canopy').checked;
   invalidate();
@@ -1129,9 +1718,14 @@ function currentParams() {
   for (const g of Object.values(G)) {
     out.部件[g.name] = { 复苏渐变: g.final.b, 沉寂渐变: g.final.a, 粗糙度: g.ov.rough, 金属度: g.ov.metal, 自发光: g.ov.emit, 起伏厘米: g.clay, 起伏尺度: g.clayScale, 颗粒: g.grain, 边缘光: g.rim };
   }
-  document.querySelectorAll('#colorRows input[type=range], #materialRows input[type=range], #lightRows input[type=range]').forEach(el => { out.拉条[el.id] = +el.value; });
+  document.querySelectorAll('#colorRows input[type=range], #materialRows input[type=range], #lightRows input[type=range], #groundRows input[type=range]').forEach(el => { out.拉条[el.id] = +el.value; });
   out.拉条.植被 = $('veg').checked;
   out.拉条.镜水院高处模型 = $('canopy').checked;
+  out.地面效果 = Object.fromEntries(Object.entries(regions).map(([name, r]) => [name, GROUND_MODES[r.mode]]));
+  out.水效果 = WATER_MODES[G.water.u.uWaterMode.value];
+  out.地表植被 = $('scatter').checked;
+  out.飘落特效 = $('fx').checked;
+  out.画质 = quality;
   return JSON.stringify(out, null, 1);
 }
 $('copy').addEventListener('click', async () => {
@@ -1150,11 +1744,21 @@ $('copy').addEventListener('click', async () => {
 // Used by the capture script when rendering stills on the development machine.
 window.echoStyle = {
   cams: CAMS,
-  async shot(name, { state = 1, cam = '全景', veg = false, style = '黏土微缩', palette = '糖果撞色', gray = false } = {}) {
+  frame: now => loop(now),
+  state: () => ({ pointerTarget, pointer: shared.uPointer.value.toArray().map(Math.round), ripples: ripples.length, quality, water: G.water.u.uWaterMode.value, modes: Object.fromEntries(Object.entries(regions).map(([k, r]) => [k, r.mode])), palette: paletteName, style: styleName }),
+  async shot(name, { state = 1, cam = '全景', veg, style, palette, gray = false, ground, water, time, rings, pointer } = {}) {
     $('restore').value = state; shared.uRestore.value = state;
-    $('veg').checked = veg; vegRoot.visible = veg;
     $('gray').checked = gray;
-    setPalette(palette); setStyle(style); setCam(cam);
+    if (style || palette) { setPalette(palette ?? ART_NAME); setStyle(style ?? artParams.风格); } else applyArtFinal();
+    if (veg !== undefined) { $('veg').checked = veg; vegRoot.visible = veg; }
+    if (ground) for (const name of Object.keys(regions)) setGroundMode(name, ground);
+    if (water !== undefined) setWaterMode(water);
+    if (time !== undefined) shared.uTime.value = time;
+    shared.uRipples.value.forEach((v, i) => { const r = rings?.[i]; if (r) v.set(r[0], r[1], r[2], 1); else v.set(0, 0, 0, 0); });
+    shared.uPointerK.value = pointer ? 1 : 0;
+    if (pointer) shared.uPointer.value.set(...pointer);
+    setCam(cam);
+    renderer.shadowMap.needsUpdate = true;
     renderNow();
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     const res = await fetch('/shots/' + name + '.png', { method: 'POST', body: blob });
@@ -1167,6 +1771,9 @@ window.echoStyle = {
   try {
     if (!renderer.capabilities.isWebGL2) throw new Error('需要 WebGL2');
     const meta = await fetch('data/garden.json', { cache: 'no-cache' }).then(r => r.json());
+    artParams = await fetch('data/art_params.json', { cache: 'no-cache' }).then(r => r.json());
+    PALETTES[ART_NAME] = artParams.调色盘;
+    addPaletteButton(ART_NAME, true);
     await Promise.all(meta.courts.map(court => fetch(court.file, { cache: 'no-cache' }).then(r => r.text()).then(text => {
       const raw = atob(text), bytes = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
@@ -1174,14 +1781,21 @@ window.echoStyle = {
     })));
     buildPrims(meta.prims);
     buildVegetation(meta.veg);
+    initGround(meta);
     resize();
     setCam('全景');
-    setPalette('糖果撞色');
-    setStyle('黏土微缩');
+    applyArtFinal();
+    for (const name of Object.keys(regions)) setGroundMode(name, 'fur');
+    setWaterMode(1);
+    setQuality(quality);
+    $('anim').checked = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (lowEnd) $('scatter').checked = false;
+    applyScatter();
+    setCam('全景');
     if (innerWidth >= 900) $('openPanel').click();
     $('status').hidden = true;
     window.echoReady = true;
-    loop();
+    requestAnimationFrame(loop);
   } catch (err) {
     $('status').textContent = '载入失败：' + err.message;
     console.error(err);
