@@ -1,0 +1,1190 @@
+<title>回响园样张</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* One look: a pale workshop panel floating over the render. Full-bleed canvas, state slider at the bottom, tuning drawer at the side. */
+:root {
+  --ink: #2f3a3f;
+  --muted: #667479;
+  --panel: rgba(247, 248, 244, 0.9);
+  --line: rgba(47, 58, 63, 0.16);
+  --accent: #2f8f78;
+  --sky: #cfe3e4;
+  --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--sky); color: var(--ink); font-family: var(--sans); overflow: hidden; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#status { position: fixed; inset: 0; display: grid; place-items: center; font-size: 15px; color: var(--muted); pointer-events: none; }
+.bar { position: fixed; z-index: 2; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(10px); }
+#top { box-sizing: border-box; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); padding: 8px 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; max-width: calc(100% - 96px); }
+#top strong { font-size: 14px; margin-right: 6px; }
+button { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#stateBar { box-sizing: border-box; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px)); padding: 9px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; font-size: 13px; }
+#openPanel { position: fixed; z-index: 3; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); background: var(--panel); }
+#panel { top: calc(56px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: min(344px, calc(100% - 32px)); box-sizing: border-box; max-height: calc(100% - 140px); overflow-y: auto; padding: 12px 14px; display: grid; gap: 10px; font-size: 13px; }
+@media (max-width: 560px) {
+  #panel { top: calc(92px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); width: auto; max-height: calc(100% - 180px); box-sizing: border-box; }
+  #cams { flex-wrap: nowrap !important; overflow-x: auto; max-width: 100%; }
+  #cams button { flex: none; }
+  #top { flex-wrap: wrap; }
+}
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 40px; gap: 8px; align-items: center; }
+.row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+label.check { display: flex; gap: 8px; align-items: center; }
+h2 { font-size: 12px; letter-spacing: 0.06em; color: var(--muted); margin: 6px 0 0; font-weight: 600; }
+.swatches { display: grid; grid-template-columns: 1fr 34px 34px; gap: 5px 8px; align-items: center; }
+.swatches span.head { font-size: 11px; color: var(--muted); text-align: center; }
+input[type=color] { width: 34px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; }
+textarea { width: 100%; height: 110px; font: 11px/1.4 ui-monospace, Consolas, monospace; box-sizing: border-box; }
+.note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
+details { border-top: 1px solid var(--line); padding-top: 8px; }
+details > div { display: grid; gap: 8px; padding-top: 8px; }
+summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.palette { display: grid; gap: 4px; text-align: left; padding: 6px 7px; }
+.strip { display: flex; height: 14px; border-radius: 3px; overflow: hidden; }
+.strip i { flex: 1; }
+.roles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.role { padding: 0; height: 42px; border-radius: 6px; position: relative; overflow: hidden; }
+.role span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; line-height: 15px; background: rgba(255, 255, 255, .78); color: var(--ink); }
+.role[aria-pressed="true"], .chip[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; background: inherit; }
+.grid { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px; }
+.grid button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 2px; min-width: 0; }
+.picked { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.segment { display: flex; gap: 4px; }
+.parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.chip { display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-width: 0; font-size: 12px; text-align: left; }
+.chip i { width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid var(--line); }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parts h2 { grid-column: 1 / -1; }
+#valueStrip { position: relative; height: 26px; border-radius: 4px; background: linear-gradient(90deg, #000, #fff); }
+#valueStrip i { position: absolute; top: 3px; bottom: 3px; width: 3px; margin-left: -1.5px; background: #e0463c; border-radius: 1px; }
+#valueStrip i.on { top: 0; bottom: 0; width: 5px; margin-left: -2.5px; background: #1467d6; }
+</style>
+
+<canvas id="view"></canvas>
+<div id="status">正在载入回响园模型</div>
+
+<div class="bar" id="top">
+  <strong>回响园样张</strong>
+  <span id="cams" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+</div>
+<button id="openPanel" aria-expanded="false">调参</button>
+
+<div class="bar" id="stateBar">
+  <span>沉寂</span>
+  <input id="restore" type="range" min="0" max="1" step="0.01" value="1" aria-label="从沉寂到复苏">
+  <span>复苏</span>
+</div>
+
+<div class="bar" id="panel" hidden>
+  <label class="check"><input id="gray" type="checkbox"> 看黑白（检查明度区分）</label>
+  <details open><summary>渲染风格</summary><div><div class="choices" id="styles"></div></div></details>
+  <details open><summary>配色方案</summary><div><div class="choices" id="palettes"></div><p class="note">换方案会清掉单个部件的改动。</p></div></details>
+  <details open><summary>调色盘</summary><div>
+    <div class="roles" id="roles"></div>
+    <div class="picked"><span id="pickedName"></span><span class="segment" id="pickedState" hidden><button id="pickB">渐变起点</button><button id="pickB2">渐变终点</button><button id="pickA">沉寂色</button></span><input id="pickColor" type="color" aria-label="自选颜色"></div>
+    <div class="grid" id="grid"></div>
+  </div></details>
+  <details open><summary>明度和彩度</summary><div id="colorRows">
+    <div id="valueStrip" aria-label="各部件的明度分布"></div>
+    <p class="note" id="valueNote"></p>
+  </div></details>
+  <details open><summary>单独调部件</summary><div>
+    <div class="parts" id="parts"></div>
+    <div id="groupRows" style="display:grid;gap:8px" hidden></div>
+    <button id="groupReset" hidden>恢复这个部件</button>
+  </div></details>
+  <details><summary>材质和渲染</summary><div id="materialRows">
+    <label class="check"><input id="veg" type="checkbox"> 试加圆团植被（模型外新增）</label>
+    <label class="check"><input id="ao" type="checkbox" checked> 贴地软阴影</label>
+    <label class="check"><input id="canopy" type="checkbox" checked> 显示镜水院高处的圆盘和圆环（模型自带）</label>
+  </div></details>
+  <details><summary>光和镜头</summary><div id="lightRows"></div></details>
+  <button id="copy">复制当前参数</button>
+  <textarea id="dump" aria-label="当前参数" readonly hidden></textarea>
+  <p class="note">定稿后把这份参数发给我，我按它移植进 UE。</p>
+</div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/jsm/controls/OrbitControls.js';
+import { mergeGeometries, mergeVertices } from './vendor/jsm/utils/BufferGeometryUtils.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('view');
+const lowEnd = /Android|iPhone|iPad/i.test(navigator.userAgent);
+
+// ---------------------------------------------------------------- Colour model
+// A palette is ten named colours. Every part takes its two colours from those, each with a lightness offset, so changing
+// one palette colour recolours everything that uses it. The second colour of a part is mixed in by large soft patches.
+const ROLES = { grass: '草地', grass2: '草地暗', deep: '树深', deep2: '树亮', bark: '树干', light: '浅色', warm: '暖色', cool: '冷色', violet: '紫色', sun: '黄色', metal: '金属' };
+const PALETTES = {
+  '糖果撞色': { bark: '#9a6a4a', grass: '#69c07a', grass2: '#3a9a6a', deep: '#0f5a55', deep2: '#57b878', light: '#f7ecd2', warm: '#f27fa5', cool: '#4cc2e8', violet: '#7a63c9', sun: '#ffc94a', metal: '#f2c14e', sky: ['#7fc6dc', '#bfe3e0', '#f7efd2'] },
+  '晨雾粉青': { bark: '#b79a86', grass: '#a8e0b0', grass2: '#7cc8a8', deep: '#2f7f86', deep2: '#5fb3a8', light: '#fff6ea', warm: '#ffb3c7', cool: '#8fd8ef', violet: '#b9a3ea', sun: '#ffe08a', metal: '#f0cf83', sky: ['#a8d3df', '#d4e9e4', '#f8efdc'] },
+  '暮色紫金': { bark: '#6a4060', grass: '#4f9e7a', grass2: '#2f7a78', deep: '#1f3f63', deep2: '#3a5f8c', light: '#f6dcb8', warm: '#ff7f6b', cool: '#49a8d6', violet: '#5a3f9e', sun: '#ffb347', metal: '#ffb73d', sky: ['#4f5fa8', '#c98fb0', '#ffc99a'] },
+  '秋日果园': { bark: '#6b4030', grass: '#b9c95a', grass2: '#8aa84a', deep: '#8a3b2e', deep2: '#c9682f', light: '#fff0d0', warm: '#e8504a', cool: '#3aa7a0', violet: '#6b4a8a', sun: '#ffc02e', metal: '#e8a93a', sky: ['#8fc4d4', '#e6dfc0', '#fbe0ae'] },
+  '童话高饱和': { bark: '#a8562a', grass: '#4fd16f', grass2: '#18a86a', deep: '#0b5f8a', deep2: '#1796b5', light: '#fff7e6', warm: '#ff4f86', cool: '#2ad4ff', violet: '#7b3cf0', sun: '#ffd500', metal: '#ffcf33', sky: ['#4fb8f0', '#a8e6f0', '#fff4c8'] },
+  '冷调月光': { bark: '#4a5070', grass: '#79b8a8', grass2: '#4f8f98', deep: '#203a5f', deep2: '#38678f', light: '#e8eefc', warm: '#c98fd8', cool: '#6fc0f0', violet: '#4b4aa8', sun: '#d8e88a', metal: '#c7d0e8', sky: ['#2f4a80', '#6f8fb8', '#c8d8e8'] },
+};
+// spec: [role, lightness offset] for the two ends of each part's gradient. Parts match the face groups in the data file.
+const part = (name, spec, extra = {}) => ({ name, spec, clay: 3, clayScale: 40, grain: 0.05, grainScale: 3, rim: 0.5, patch: 200, ...extra });
+const G = {
+  ground: part('草地', [['grass2', 0], ['grass', 0.03]], { clay: 7, clayScale: 90, grain: 0.55, grainScale: 3.2, rim: 0.25, patch: 620 }),
+  path: part('花径', [['light', -0.06], ['light', 0.01]], { clayScale: 60, grain: 0.35, grainScale: 2.6, rim: 0.2, patch: 300 }),
+  stone: part('路边石', [['warm', 0.05], ['sun', 0.03]], { clay: 5, grain: 0.1, patch: 240 }),
+  rock: part('入口岩座', [['violet', -0.12], ['violet', -0.02]], { clay: 10, clayScale: 120, grain: 0.15, grainScale: 4, rim: 0.3, patch: 400 }),
+  pineLeaf: part('松树·针叶', [['deep', 0], ['deep2', 0.05]], { clay: 5, clayScale: 45, grain: 0.1, grainScale: 4, rim: 0.7, patch: 280 }),
+  pineTrunk: part('松树·树干', [['bark', -0.06], ['bark', 0.06]], { clay: 5, clayScale: 30, grain: 0.15, rim: 0.3, patch: 160 }),
+  pineRoot: part('松树·根部', [['grass2', -0.14], ['grass2', -0.04]], { clay: 6, clayScale: 50, grain: 0.2, rim: 0.2, patch: 200 }),
+  pedestalTop: part('风车底座·顶面', [['violet', 0.14], ['violet', 0.22]], { clay: 3, clayScale: 60, grain: 0.08 }),
+  pedestalSide: part('风车底座·侧面', [['violet', -0.08], ['violet', 0.06]], { clay: 4, clayScale: 60, grain: 0.08 }),
+  hub: part('风车轴', [['sun', -0.08], ['sun', 0.05]], { clay: 1.5, clayScale: 30, grain: 0, rim: 0.6 }),
+  bladeHead: part('风车叶·外圈', [['warm', -0.02], ['warm', 0.08]], { clayScale: 35, rim: 0.7, patch: 160 }),
+  bladeArm: part('风车叶·连杆', [['warm', -0.16], ['warm', -0.04]], { clayScale: 35, rim: 0.7, patch: 160 }),
+  discCentre: part('风车圆盘·中心', [['sun', 0.04], ['sun', -0.05]], { clay: 2, clayScale: 25, rim: 0.7, patch: 130 }),
+  discRing: part('风车圆盘·外环', [['cool', 0.07], ['cool', -0.08]], { clay: 2.5, clayScale: 30, rim: 0.7, patch: 130 }),
+  rope: part('吊绳', [['light', -0.04], ['light', 0]], { clay: 0.5, clayScale: 12, grain: 0, rim: 0.3, patch: 100 }),
+  gatePillar: part('拱门·立柱', [['light', -0.14], ['light', 0.01]], { clay: 5, clayScale: 70, grain: 0.08, patch: 340 }),
+  gateBeam: part('拱门·顶梁', [['light', -0.02], ['warm', 0.14]], { clay: 5, clayScale: 70, grain: 0.08, patch: 340 }),
+  gateCubeFrame: part('拱门饰块·外框', [['violet', -0.02], ['cool', -0.08]], { rim: 0.6, patch: 110 }),
+  gateCubeCentre: part('拱门饰块·中心', [['sun', 0.02], ['warm', 0.02]], { rim: 0.6, patch: 110 }),
+  gateFoot: part('拱门基座', [['violet', -0.14], ['violet', -0.04]], { grain: 0.1, rim: 0.3 }),
+  lamp: part('路灯柱', [['cool', 0.02], ['light', 0.01]], { clay: 2, clayScale: 25, rim: 0.4, patch: 100 }),
+  gold: part('金色点缀', [['metal', -0.06], ['metal', 0.03]], { metal: 0.95, rough: 0.26, clay: 0.6, clayScale: 18, grain: 0, rim: 0, patch: 100 }),
+  crystal: part('钟内菱形', null, { fixed: '#ffffff', emit: 2.6, clay: 0, grain: 0, rim: 0, patch: 60 }),
+  bowl: part('风铃钟身', [['warm', -0.1], ['warm', 0.04]], { clayScale: 30, rim: 0.8, patch: 90 }),
+  bowlRim: part('风铃钟口', [['violet', 0.02], ['warm', -0.14]], { clayScale: 30, rim: 0.8, patch: 90 }),
+  ring: part('风铃顶盘', [['cool', 0.04], ['cool', 0.14]], { clay: 1.5, clayScale: 18, grain: 0, patch: 90 }),
+  chrome: part('铬色点缀', null, { fixed: '#eef1f2', metal: 1, rough: 0.14, clay: 0, clayScale: 18, grain: 0, rim: 0, patch: 90 }),
+  charm: part('风铃窗框', [['sun', 0], ['warm', 0.05]], { clay: 1, clayScale: 16, grain: 0, rim: 0.7, patch: 60 }),
+  vegPill: part('试加·胶囊树', [['deep', 0.04], ['deep2', 0.08]], { clay: 5, rim: 0.7, patch: 260 }),
+  vegBush: part('试加·圆灌木', [['grass', -0.03], ['sun', -0.02]], { clay: 4, clayScale: 32, rim: 0.8, patch: 220 }),
+  vegSmall: part('试加·小草团', [['grass2', -0.04], ['grass', 0.05]], { clay: 2, clayScale: 16, grain: 0, rim: 0.6, patch: 140 }),
+};
+const freshOverride = g => ({ b: null, b2: null, a: null, dL: 0, kC: 1, dH: 0, metal: g.metal ?? 0, rough: g.rough ?? 0.78, emit: g.emit ?? 0 });
+// The rest of the garden. Wind court parts above keep their keys, so earlier exported values still apply.
+for (const g of Object.values(G)) g.area = '风铃院';
+const lawn = { clay: 7, clayScale: 90, grain: 0.55, grainScale: 3.2, rim: 0.25, patch: 620 };
+const stoneLook = { clay: 5, clayScale: 70, grain: 0.1, grainScale: 4, rim: 0.3, patch: 340 };
+const small = { clay: 1.5, clayScale: 20, grain: 0, rim: 0.6, patch: 90 };
+const addParts = (area, list) => { for (const [key, name, spec, extra] of list) G[key] = { ...part(name, spec, extra), area }; };
+addParts('落叶院', [
+  ['woodLawn', '草坪', [['grass2', -0.02], ['grass', 0]], lawn],
+  ['woodMound', '外圈草丘', [['grass2', -0.1], ['grass', -0.02]], { ...lawn, clay: 6 }],
+  ['woodPath', '放射石径', [['light', -0.06], ['sun', 0.1]], { clayScale: 60, grain: 0.3, grainScale: 2.6, rim: 0.2, patch: 300 }],
+  ['woodCliff', '四角台基', [['bark', 0.06], ['light', -0.2]], stoneLook],
+  ['woodRamp', '坡道岩块', [['bark', -0.02], ['violet', -0.04]], stoneLook],
+  ['woodStandTop', '树台·顶面', [['sun', 0.02], ['warm', 0.1]], { clay: 3, clayScale: 60, grain: 0.08 }],
+  ['woodStandSide', '树台·侧面', [['violet', -0.1], ['violet', 0.02]], { clay: 4, clayScale: 60, grain: 0.08 }],
+  ['woodCentre', '中央圆台', [['light', -0.1], ['sun', 0.05]], stoneLook],
+  ['woodColumn', '中央立柱', [['cool', -0.06], ['light', -0.02]], { clay: 2, clayScale: 30, rim: 0.5 }],
+  ['woodCrystal', '中央菱形', null, { fixed: '#ffffff', emit: 2.6, clay: 0, grain: 0, rim: 0, patch: 60 }],
+  ['woodBell', '柱顶铃', [['warm', -0.04], ['sun', 0.06]], { clayScale: 30, rim: 0.8, patch: 90 }],
+  ['woodHalo', '悬浮圆环', [['sun', -0.02], ['warm', 0.04]], small],
+  ['woodLampPost', '灯柱', [['cool', 0.02], ['light', 0.01]], { clay: 2, clayScale: 25, rim: 0.4, patch: 100 }],
+  ['woodLampCap', '灯帽', [['sun', 0.04], ['warm', 0.02]], { ...small, emit: 0.4 }],
+  ['fallenLeaf', '落叶', [['warm', 0], ['sun', 0]], { clay: 0.5, clayScale: 12, grain: 0, rim: 0.2, patch: 80 }],
+  ['treeLeaf', '八棵树·枝干', [['bark', 0.05], ['warm', 0.02]], { clay: 3, clayScale: 35, grain: 0.1, grainScale: 4, rim: 0.7, patch: 240 }],
+  ['treeTrunk', '八棵树·树干', [['bark', -0.06], ['bark', 0.06]], { clay: 5, clayScale: 30, grain: 0.15, rim: 0.3, patch: 160 }],
+  ['treeRoot', '八棵树·根部', [['grass2', -0.14], ['grass2', -0.04]], { clay: 6, clayScale: 50, grain: 0.2, rim: 0.2, patch: 200 }],
+  ['propMushroomCap', '蘑菇·菌盖', [['warm', -0.04], ['warm', 0.1]], { clay: 1, clayScale: 14, grain: 0, rim: 0.7, patch: 40 }],
+  ['propMushroomStem', '蘑菇·菌柄', [['light', -0.08], ['light', 0.02]], { clay: 0.6, clayScale: 10, grain: 0, rim: 0.4, patch: 30 }],
+  ['propMushroomBase', '蘑菇·底片', [['grass2', -0.02], ['grass', 0]], { clay: 0.5, clayScale: 14, grain: 0.3, grainScale: 3.2, rim: 0, patch: 300 }],
+  ['propGrass', '草丛', [['grass2', -0.1], ['grass', 0.08]], { clay: 0.5, clayScale: 10, grain: 0, rim: 0.5, patch: 40 }],
+]);
+addParts('镜水院', [
+  ['water', '水面', [['cool', -0.14], ['cool', 0.04]], { rough: 0.32, clay: 2.5, clayScale: 130, grain: 0, rim: 0.5, patch: 700, patchK: 0.5 }],
+  ['pondBed', '池底', [['deep', -0.04], ['deep', 0.02]], { clay: 1, clayScale: 60, grain: 0, rim: 0 }],
+  ['pondRim', '池岸', [['violet', -0.1], ['grass2', -0.06]], stoneLook],
+  ['landing', '桥头平台（占位）', [['light', -0.16], ['light', -0.06]], stoneLook],
+  ['entryRamp', '入口栈桥', [['light', -0.1], ['light', 0]], stoneLook],
+  ['boardwalk', '两岸栈桥', [['bark', 0.12], ['light', -0.1]], { clay: 2, clayScale: 40, grain: 0.2, rim: 0.3, patch: 200 }],
+  ['boardPost', '栈桥桥墩', [['bark', -0.1], ['bark', 0.02]], { clay: 1, clayScale: 25, grain: 0.1, rim: 0.3 }],
+  ['islandStep', '中央岛·台阶', [['violet', -0.06], ['cool', -0.04]], stoneLook],
+  ['islandTop', '中央岛·顶面', [['light', -0.04], ['sun', 0.08]], stoneLook],
+  ['diverter', '分流机关', [['sun', -0.05], ['warm', 0.05]], { ...small, emit: 0.15 }],
+  ['plantRoundCrown', '圆树·树冠', [['deep2', -0.02], ['grass', 0.08]], { clay: 2, clayScale: 18, grain: 0.05, rim: 0.7, patch: 60 }],
+  ['plantRoundTrunk', '圆树·树干', [['bark', -0.06], ['bark', 0.05]], { clay: 1, clayScale: 14, grain: 0.1, rim: 0.3, patch: 40 }],
+  ['plantPineLeaf', '小松树·针叶', [['deep', 0.02], ['deep2', 0.05]], { clay: 2, clayScale: 16, grain: 0.05, rim: 0.7, patch: 60 }],
+  ['plantPineTrunk', '小松树·树干', [['bark', -0.06], ['bark', 0.05]], { clay: 1, clayScale: 14, grain: 0.1, rim: 0.3, patch: 40 }],
+  ['lotus', '荷叶（路和浮台）', [['grass', -0.05], ['grass2', 0.06]], { clay: 2, clayScale: 40, grain: 0.05, rim: 0.6, patch: 160 }],
+  ['bigLeaf', '高处大叶', [['deep2', -0.04], ['grass', 0.06]], { clay: 3, clayScale: 60, grain: 0.05, rim: 0.7, patch: 240 }],
+  ['stem', '茎', [['grass2', -0.12], ['grass2', -0.02]], { clay: 0.6, clayScale: 20, grain: 0, rim: 0.3, patch: 120 }],
+  ['lantern', '小灯', [['sun', 0.05], ['warm', 0.02]], { ...small, emit: 0.5 }],
+  ['bankBoard', '岸边花瓣板', [['warm', 0.02], ['violet', 0.08]], { clay: 2, clayScale: 40, rim: 0.5 }],
+  ['bankIsle', '两岸岛', [['violet', -0.1], ['violet', 0.06]], stoneLook],
+  ['pillarCore', '岛心柱', [['cool', 0.04], ['light', 0.02]], small],
+  ['pillar', '共鸣柱（占位）', [['cool', -0.04], ['light', 0.04]], { ...small, emit: 0.2 }],
+  ['curtain', '水幕（占位）', [['cool', 0.1], ['light', 0.04]], { clay: 0, grain: 0, rim: 1.2, patch: 120, emit: 0.3, opacity: 0.35, noShadow: true }],
+  ['fountainBasin', '喷泉·水盆', [['light', -0.08], ['cool', 0.08]], { clay: 3, clayScale: 60, grain: 0.05, rim: 0.5 }],
+  ['fountainColumn', '喷泉·立柱', [['light', -0.06], ['sun', 0.06]], { clay: 2, clayScale: 40, rim: 0.5 }],
+  ['fountainHalo', '喷泉·圆环', [['sun', -0.02], ['warm', 0.06]], small],
+  ['canopy', '高处穹顶', [['deep2', -0.06], ['cool', 0.08]], { clay: 4, clayScale: 120, grain: 0.05, rim: 0.7, patch: 500 }],
+]);
+addParts('钟楼', [
+  ['towerBase', '塔基', [['violet', -0.1], ['light', -0.24]], stoneLook],
+  ['towerBody', '塔身', [['light', -0.1], ['light', 0.02]], stoneLook],
+  ['towerTrim', '塔身细节', [['light', -0.16], ['warm', 0.04]], { clay: 2, clayScale: 50, grain: 0.08, rim: 0.5, patch: 500 }],
+  ['towerGear', '齿环', [['sun', -0.04], ['metal', 0.02]], { ...small, rim: 0.7 }],
+  ['towerTop', '塔顶', [['cool', -0.04], ['light', 0.02]], { clay: 3, clayScale: 60, rim: 0.6, patch: 300 }],
+  ['ringBase', '钟环·基础声部', [['light', 0.02], ['sun', 0.1]], { ...small, emit: 0.5 }],
+  ['ringWind', '钟环·风', [['sun', -0.02], ['warm', 0.1]], { ...small, emit: 0.6 }],
+  ['ringWood', '钟环·木', [['grass', 0], ['sun', 0.02]], { ...small, emit: 0.6 }],
+  ['ringWater', '钟环·水', [['cool', 0], ['violet', 0.1]], { ...small, emit: 0.6 }],
+  ['slotWind', '交付槽·风（占位）', [['sun', -0.1], ['sun', 0.02]], small],
+  ['slotWood', '交付槽·木（占位）', [['grass', -0.1], ['grass', 0.02]], small],
+  ['slotWater', '交付槽·水（占位）', [['cool', -0.1], ['cool', 0.02]], small],
+]);
+addParts('道路和长桥', [
+  ['hubTop', '中央台地·顶面', [['grass', -0.02], ['grass2', 0]], lawn],
+  ['hubSide', '中央台地·山体', [['violet', -0.08], ['light', -0.22]], { ...stoneLook, clay: 10, clayScale: 160 }],
+  ['road', '外环和入院路', [['bark', 0.2], ['light', -0.16]], { clayScale: 60, grain: 0.3, grainScale: 2.6, rim: 0.2, patch: 400, gradX: true }],
+  ['rampRoad', '上台路', [['bark', 0.22], ['sun', -0.04]], { clayScale: 60, grain: 0.3, grainScale: 2.6, rim: 0.2, patch: 400, gradX: true }],
+  ['roadNode', '道路节点', [['bark', 0.14], ['light', -0.22]], stoneLook],
+  ['bridge', '长桥', [['bark', 0.24], ['warm', 0.04]], { clayScale: 60, grain: 0.3, grainScale: 2.6, rim: 0.2, patch: 500, gradX: true }],
+  ['arch', '桥上拱门·立柱', [['light', -0.12], ['light', 0]], stoneLook],
+  ['archTop', '桥上拱门·顶梁', [['warm', -0.02], ['sun', 0.08]], stoneLook],
+  ['tutorial', '第一次聆听标记', null, { fixed: '#ffffff', emit: 3, clay: 0, grain: 0, rim: 0, patch: 60 }],
+  ['mist', '雾海', [['cool', 0.1], ['light', -0.02]], { rough: 1, clay: 0, grain: 0, rim: 0, patch: 2600, patchK: 1.6, emit: 0.7, far: 1, noShadow: true }],
+]);
+for (const g of Object.values(G)) g.ov = freshOverride(g);
+
+const SKY_SILENT = { top: '#aeb9bf', mid: '#c9cfcf', low: '#dbdcd6', far: '#a7b4b3', near: '#95a7a4', mist: '#c8cfcd' };
+
+const shared = {
+  uRestore: { value: 1 }, uClayK: { value: 1 }, uGrainK: { value: 1 }, uRimK: { value: 1 },
+  uMistFar: { value: new THREE.Color() }, uGradK: { value: 1 }, uCel: { value: 0 }, uCelSoft: { value: 0.05 }, uCelGain: { value: 0.6 }, uShadowTint: { value: new THREE.Color('#7f78d0') }, uShadowMix: { value: 0.5 },
+};
+
+// ---------------------------------------------------------------- Clay material
+const NOISE = /* glsl */`
+float eH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float eN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(eH(i),eH(i+vec3(1,0,0)),f.x),mix(eH(i+vec3(0,1,0)),eH(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(eH(i+vec3(0,0,1)),eH(i+vec3(1,0,1)),f.x),mix(eH(i+vec3(0,1,1)),eH(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float eClay(vec3 p){return eN(p)*.68+eN(p*2.7+7.)*.32;}
+`;
+
+function makeMaterial(g) {
+  const mat = new THREE.MeshPhysicalMaterial({
+    roughness: g.rough ?? 0.78, metalness: g.metal ?? 0,
+    sheen: g.metal ? 0 : 0.22, sheenRoughness: 0.75, sheenColor: new THREE.Color('#ffffff'),
+    side: THREE.DoubleSide, shadowSide: THREE.DoubleSide,
+    transparent: g.opacity !== undefined, opacity: g.opacity ?? 1, depthWrite: g.opacity === undefined,
+  });
+  g.u = {
+    uA1: { value: new THREE.Color() }, uA2: { value: new THREE.Color() },
+    uB1: { value: new THREE.Color() }, uB2: { value: new THREE.Color() },
+    uClay: { value: g.clay }, uClayScale: { value: g.clayScale }, uGrain: { value: g.grain }, uGrainScale: { value: g.grainScale },
+    uRim: { value: g.rim }, uPatch: { value: g.patch }, uPatchK: { value: g.patchK ?? 0.3 }, uFarK: { value: g.far ?? 0 }, uEmit: { value: g.emit ?? 0 },
+  };
+  mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, shared, g.u);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aGrad;\nvarying vec3 vEW;\nvarying float vEG;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 eWp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+        eWp = instanceMatrix * eWp;
+        #endif
+        vEW = (modelMatrix * eWp).xyz;
+        vEG = aGrad;`);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vEW;
+        varying float vEG;
+        uniform float uRestore, uClayK, uGrainK, uRimK, uClay, uClayScale, uGrain, uGrainScale, uRim, uPatch, uPatchK, uFarK, uEmit, uGradK, uCel, uCelSoft, uCelGain, uShadowMix;
+        uniform vec3 uA1, uA2, uB1, uB2, uShadowTint, uMistFar;
+        ${NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        // Each part blends along its own gradient; soft patches keep the blend from looking machine-made.
+        float ePatch = eClay(vEW / uPatch) - .5;
+        float eT = clamp(.5 + (vEG - .5) * uGradK + ePatch * uPatchK, 0.0, 1.0);
+        vec3 eBase = mix(mix(uA1, uA2, eT), mix(uB1, uB2, eT), uRestore);
+        float ePix = length(fwidth(vEW));
+        float eGrainFade = clamp(uGrainScale / max(ePix * 1.5, 1e-3), 0.0, 1.0) * uGrainK;
+        eBase *= 1.0 + (eN(vEW / uGrainScale) - .5) * uGrain * .5 * eGrainFade;
+        diffuseColor.rgb = eBase;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          vec3 q = vEW / uClayScale; float e = .22;
+          float h0 = eClay(q);
+          vec3 gw = vec3(eClay(q + vec3(e,0,0)) - h0, eClay(q + vec3(0,e,0)) - h0, eClay(q + vec3(0,0,e)) - h0) / (e * uClayScale) * uClay * uClayK;
+          if (uGrain > 0.0 && eGrainFade > 0.01) {
+            vec3 g = vEW / uGrainScale; float e2 = .35; float n0 = eN(g);
+            gw += vec3(eN(g + vec3(e2,0,0)) - n0, eN(g + vec3(0,e2,0)) - n0, eN(g + vec3(0,0,e2)) - n0) / (e2 * uGrainScale) * uGrain * eGrainFade;
+          }
+          vec3 gv = (viewMatrix * vec4(gw, 0.0)).xyz;
+          normal = normalize(normal - (gv - dot(gv, normal) * normal));
+        }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += eBase * uRim * uRimK * .22 * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);`)
+      .replace('#include <opaque_fragment>', `{
+          vec3 eLuma = vec3(.2126, .7152, .0722);
+          float eY = dot(outgoingLight, eLuma) / max(dot(eBase, eLuma), .02);
+          vec3 eDark = mix(vec3(1.0), uShadowTint, uShadowMix);
+          if (metalnessFactor < .5) {
+            if (uCel > .5) {
+              float x = clamp(eY * uCelGain, 0.0, .999) * uCel, fl = floor(x);
+              float q = (fl + smoothstep(.5 - uCelSoft, .5 + uCelSoft, x - fl)) / uCel;
+              outgoingLight = eBase * mix(eDark, vec3(1.0), q) * mix(.62, 1.12, q);
+            } else {
+              outgoingLight *= mix(eDark, vec3(1.0), smoothstep(.12, .85, eY));
+            }
+          }
+        }
+        outgoingLight += eBase * uEmit;
+        // The mist sea melts into the sky's mist band towards the horizon.
+        outgoingLight = mix(outgoingLight, uMistFar, uFarK * smoothstep(9000.0, 40000.0, length(vEW - cameraPosition)));
+        #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'echoClay';
+  return mat;
+}
+for (const g of Object.values(G)) g.mat = makeMaterial(g);
+
+// ---------------------------------------------------------------- Renderer and scene
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+const maxDpr = lowEnd ? 1.25 : 1.6;
+renderer.setPixelRatio(Math.min(devicePixelRatio, maxDpr));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(26, 1, 40, 120000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = false;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 150;
+controls.maxDistance = 32000;
+
+const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+sun.castShadow = true;
+sun.shadow.mapSize.setScalar(lowEnd ? 2048 : 4096);
+const sc = sun.shadow.camera;
+sc.near = 1000; sc.far = 48000;
+sun.shadow.radius = 9; sun.shadow.blurSamples = 20; sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+const sunDir = new THREE.Vector3(0, 1, 0);
+// The garden is about 150 metres across, too much for one sharp shadow map, so the shadow area follows what the camera looks at.
+function fitSun() {
+  const reach = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 1.15, 1800, 10500);
+  sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach;
+  sc.updateProjectionMatrix();
+  sun.target.position.set(controls.target.x, 0, controls.target.z);
+  sun.position.copy(sun.target.position).addScaledVector(sunDir, 22000);
+  sun.shadow.normalBias = 3 * reach / 3700;
+}
+
+// Sky with painted hills: a backdrop only, no geometry is added to the level.
+const skyU = {
+  uRestore: shared.uRestore,
+  uA: { value: Object.values(SKY_SILENT).map(c => new THREE.Color(c)) },
+  uB: { value: Array.from({ length: 6 }, () => new THREE.Color()) },
+};
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, uniforms: skyU,
+  vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.); gl_Position = p; }`,
+  fragmentShader: `
+    varying vec3 vD; uniform float uRestore; uniform vec3 uA[6]; uniform vec3 uB[6];
+    float h(float x){return fract(sin(x*127.1)*43758.5453);}
+    float n(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
+    void main(){
+      vec3 c[6]; for(int i=0;i<6;i++) c[i]=mix(uA[i],uB[i],uRestore);
+      vec3 d=normalize(vD); float e=d.y; float a=atan(d.x,d.z);
+      vec3 col=mix(c[2],c[1],smoothstep(.0,.16,e)); col=mix(col,c[0],smoothstep(.12,.55,e));
+      float far=.052+.05*n(a*3.1+2.)+.016*n(a*11.);
+      float near=.012+.042*n(a*4.7+9.)+.012*n(a*17.);
+      col=mix(col,mix(c[3],c[2],.28),smoothstep(far+.003,far-.003,e));
+      col=mix(col,c[4],smoothstep(near+.003,near-.003,e));
+      vec3 mist=c[5]*(.93+.1*n(a*2.3+e*14.)+.05*n(a*7.-e*31.));
+      col=mix(col,mist,smoothstep(.022,-.02,e));
+      gl_FragColor=vec4(col,1.);
+    }`,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(70000, 32, 24), skyMat);
+sky.frustumCulled = false;
+sky.renderOrder = -1;
+scene.add(sky);
+
+// Image-based ambient from a soft gradient, rebuilt when the state changes.
+const pmrem = new THREE.PMREMGenerator(renderer);
+function rebuildEnv() {
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 16, 12), skyMat));
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 8.4, 7.4) }));
+  glow.position.copy(sun.position).sub(sun.target.position).normalize().multiplyScalar(40);
+  s.add(glow);
+  if (scene.environment) scene.environment.dispose();
+  scene.environment = pmrem.fromScene(s, 0.04).texture;
+}
+
+// ---------------------------------------------------------------- Post: soft contact shading, miniature blur, grade
+const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const fsScene = new THREE.Scene();
+const fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+fsScene.add(fsQuad);
+const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+let rtScene, rtAo, rtBlurA, rtGlowA, rtGlowB;
+
+const aoMat = new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false, vertexShader: VS,
+  uniforms: { tD: { value: null }, uPI: { value: new THREE.Matrix4() }, uP: { value: new THREE.Matrix4() }, uPx: { value: new THREE.Vector2() } },
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tD; uniform mat4 uPI, uP; uniform vec2 uPx;
+    vec3 vp(vec2 uv){ float d=texture2D(tD,uv).x; vec4 c=vec4(uv*2.-1.,d*2.-1.,1.); vec4 v=uPI*c; return v.xyz/v.w; }
+    float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+    float pass(vec3 P, vec3 N, float R, int count, float rot){
+      float proj=uP[1][1]*.5/max(-P.z,1.); float rUv=R*proj; float sum=0.;
+      for(int i=0;i<count;i++){
+        float t=(float(i)+.5)/float(count); float ang=rot+float(i)*2.399963;
+        vec2 uv=vUv+vec2(cos(ang),sin(ang))*sqrt(t)*rUv*vec2(uPx.y/uPx.x,1.);
+        vec3 Q=vp(uv); vec3 v=Q-P; float vv=dot(v,v);
+        float w=smoothstep(R*R*2.2,R*R*.3,vv);
+        sum+=w*max(0.,dot(v,N)-.012*R)/(vv+.02*R*R);
+      }
+      return clamp(1.-1.5*R*sum/float(count)*.5,0.,1.);
+    }
+    void main(){
+      float d=texture2D(tD,vUv).x; if(d>=1.){ gl_FragColor=vec4(1.); return; }
+      vec3 P=vp(vUv);
+      vec3 N=normalize(cross(dFdx(P),dFdy(P)));
+      float rot=ign(gl_FragCoord.xy)*6.2832;
+      float dist=-P.z;
+      float wide=pass(P,N,min(190.,70.+dist*.05),14,rot);
+      float tight=pass(P,N,min(46.,18.+dist*.012),10,rot+1.);
+      gl_FragColor=vec4(vec3(wide*mix(1.,tight,.8)),1.);
+    }`,
+});
+const blurMat = new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false, vertexShader: VS,
+  uniforms: { tA: { value: null }, tD: { value: null }, uDir: { value: new THREE.Vector2() }, uN: { value: 40 }, uF: { value: 60000 } },
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tA,tD; uniform vec2 uDir; uniform float uN,uF;
+    float lin(float d){ float z=d*2.-1.; return 2.*uN*uF/(uF+uN-z*(uF-uN)); }
+    void main(){
+      float d0=lin(texture2D(tD,vUv).x); float s=0.,w=0.;
+      for(int i=-5;i<=5;i++){
+        vec2 uv=vUv+uDir*float(i);
+        float dz=abs(lin(texture2D(tD,uv).x)-d0)/max(d0*.012,1.);
+        float k=exp(-float(i*i)/14.)*exp(-dz*dz);
+        s+=texture2D(tA,uv).r*k; w+=k;
+      }
+      gl_FragColor=vec4(vec3(s/max(w,1e-4)),1.);
+    }`,
+});
+const glowMat = new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false, vertexShader: VS,
+  uniforms: { tA: { value: null }, uDir: { value: new THREE.Vector2() }, uPick: { value: 1 } },
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tA; uniform vec2 uDir; uniform float uPick;
+    void main(){
+      vec3 s=vec3(0.); float w=0.;
+      for(int i=-6;i<=6;i++){
+        float k=exp(-float(i*i)/12.); vec3 c=texture2D(tA,vUv+uDir*float(i)).rgb;
+        if(uPick>.5){ float l=dot(c,vec3(.2126,.7152,.0722)); c*=smoothstep(.55,1.15,l); }
+        s+=c*k; w+=k;
+      }
+      gl_FragColor=vec4(s/w,1.);
+    }`,
+});
+const finalMat = new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false, vertexShader: VS,
+  uniforms: {
+    tC: { value: null }, tA: { value: null }, uPx: { value: new THREE.Vector2() }, uAo: { value: 1 }, uDof: { value: 0.7 }, uFocus: { value: 0.47 },
+    uExpo: { value: 1 }, uSat: { value: 1 }, uTint: { value: new THREE.Color('#5f6a8c') },
+    tD: { value: null }, tB: { value: null }, uN: { value: 40 }, uF: { value: 60000 }, uGray: { value: 0 }, uOutline: { value: 0 }, uInk: { value: new THREE.Color('#2c3050') },
+    uPaper: { value: 0 }, uWobble: { value: 0 }, uBloom: { value: 0 }, uFog: { value: 0 }, uFogD: { value: 9000 }, uFogC: { value: new THREE.Color('#f4e4d0') }, uVig: { value: 0 }, uLine: { value: 1.5 },
+  },
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tC,tA,tD,tB; uniform vec2 uPx; uniform float uAo,uDof,uFocus,uExpo,uSat,uN,uF,uGray,uOutline,uPaper,uWobble,uBloom,uFog,uFogD,uVig,uLine; uniform vec3 uTint,uInk,uFogC;
+    float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+    float lin(vec2 uv){ float z=texture2D(tD,uv).x*2.-1.; return 2.*uN*uF/(uF+uN-z*(uF-uN)); }
+    float edge(vec2 uv){
+      vec2 p=uLine/uPx; float c=lin(uv);
+      float e=abs(lin(uv+vec2(p.x,0.))+lin(uv-vec2(p.x,0.))-2.*c)+abs(lin(uv+vec2(0.,p.y))+lin(uv-vec2(0.,p.y))-2.*c);
+      return smoothstep(.004,.016,e/c);
+    }
+    vec3 shade(vec2 uv){
+      vec3 c=texture2D(tC,uv).rgb; float a=pow(texture2D(tA,uv).r,uAo);
+      return c*mix(uTint*.7,vec3(1.),a);
+    }
+    vec3 neutral(vec3 c){
+      const float s=.8-.04,d=.15; float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o;
+      float p=max(c.r,max(c.g,c.b)); if(p<s) return c;
+      float dd=1.-s; float np=1.-dd*dd/(p+dd-s); c*=np/p; float g=1.-1./(d*(p-np)+1.); return mix(c,vec3(np),g);
+    }
+    vec3 srgb(vec3 c){ return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c)); }
+    void main(){
+      vec2 uv=vUv+(vec2(n2(vUv*90.),n2(vUv*90.+17.))-.5)*uWobble*.0042;
+      float r=max(0.,abs(uv.y-uFocus)-.2)*uDof*.026;
+      vec3 c=shade(uv);
+      if(r>.0002){
+        float w=1.;
+        for(int i=1;i<=14;i++){
+          float t=float(i)/14.; float a=float(i)*2.399963;
+          c+=shade(uv+vec2(cos(a)*uPx.y/uPx.x,sin(a))*sqrt(t)*r); w+=1.;
+        }
+        c/=w;
+      }
+      float depth=texture2D(tD,uv).x;
+      if(depth<1.&&uFog>0.){ float q=lin(uv)/uFogD; c=mix(c,uFogC,1.-exp(-q*q*uFog)); }
+      if(uOutline>0.) c=mix(c,c*uInk,clamp(edge(uv)*uOutline,0.,1.));
+      if(uBloom>0.) c+=texture2D(tB,uv).rgb*uBloom;
+      vec2 v=vUv-.5; c*=1.-uVig*dot(v,v)*1.5;
+      if(uPaper>0.){
+        float grain=n2(uv*uPx/2.3)*.6+n2(uv*uPx/7.)*.4, wash=n2(uv*9.)*.5+n2(uv*23.)*.5;
+        c=mix(c,c*(.8+.42*grain)*(.88+.24*wash)+.05,uPaper);
+      }
+      c*=uExpo;
+      float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,uSat);
+      c=neutral(max(c,vec3(0.)));
+      c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),uGray);
+      vec3 o=srgb(c);
+      o=mix(o,o*o*(3.-2.*o),.32);
+      gl_FragColor=vec4(o,1.);
+    }`,
+});
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const pr = renderer.getPixelRatio(), W = Math.round(w * pr), H = Math.round(h * pr);
+  rtScene?.dispose(); rtAo?.dispose(); rtBlurA?.dispose();
+  rtScene = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+  const aw = Math.max(1, W >> 1), ah = Math.max(1, H >> 1);
+  rtAo = new THREE.WebGLRenderTarget(aw, ah, { type: THREE.UnsignedByteType, depthBuffer: false });
+  rtBlurA = rtAo.clone();
+  rtGlowA?.dispose(); rtGlowB?.dispose();
+  rtGlowA = new THREE.WebGLRenderTarget(Math.max(1, W >> 2), Math.max(1, H >> 2), { type: THREE.HalfFloatType, depthBuffer: false });
+  rtGlowB = rtGlowA.clone();
+  aoMat.uniforms.uPx.value.set(W, H);
+  finalMat.uniforms.uPx.value.set(W, H);
+  invalidate();
+}
+
+function fsDraw(mat, target) {
+  fsQuad.material = mat;
+  renderer.setRenderTarget(target);
+  renderer.render(fsScene, fsCam);
+}
+
+let dirty = true;
+function invalidate() { dirty = true; }
+
+function renderNow() {
+  sky.position.copy(camera.position);
+  fitSun();
+  // Air density follows the viewing distance, so the wide view does not vanish in fog.
+  finalMat.uniforms.uFogD.value = Math.max(9000, camera.position.distanceTo(controls.target) * 1.8);
+  renderer.setRenderTarget(rtScene);
+  renderer.render(scene, camera);
+  const aoOn = $('ao').checked;
+  if (aoOn) {
+    aoMat.uniforms.tD.value = rtScene.depthTexture;
+    aoMat.uniforms.uPI.value.copy(camera.projectionMatrixInverse);
+    aoMat.uniforms.uP.value.copy(camera.projectionMatrix);
+    fsDraw(aoMat, rtAo);
+    blurMat.uniforms.tD.value = rtScene.depthTexture;
+    blurMat.uniforms.uN.value = camera.near; blurMat.uniforms.uF.value = camera.far;
+    blurMat.uniforms.tA.value = rtAo.texture; blurMat.uniforms.uDir.value.set(1 / rtAo.width, 0);
+    fsDraw(blurMat, rtBlurA);
+    blurMat.uniforms.tA.value = rtBlurA.texture; blurMat.uniforms.uDir.value.set(0, 1 / rtAo.height);
+    fsDraw(blurMat, rtAo);
+  }
+  if (finalMat.uniforms.uBloom.value > 0) {
+    glowMat.uniforms.tA.value = rtScene.texture; glowMat.uniforms.uPick.value = 1; glowMat.uniforms.uDir.value.set(1.2 / rtGlowA.width, 0);
+    fsDraw(glowMat, rtGlowA);
+    glowMat.uniforms.tA.value = rtGlowA.texture; glowMat.uniforms.uPick.value = 0; glowMat.uniforms.uDir.value.set(0, 1.2 / rtGlowA.height);
+    fsDraw(glowMat, rtGlowB);
+  }
+  finalMat.uniforms.tC.value = rtScene.texture;
+  finalMat.uniforms.tA.value = rtAo.texture;
+  finalMat.uniforms.tD.value = rtScene.depthTexture;
+  finalMat.uniforms.tB.value = rtGlowB.texture;
+  finalMat.uniforms.uN.value = camera.near;
+  finalMat.uniforms.uF.value = camera.far;
+  finalMat.uniforms.uAo.value = aoOn ? parseFloat($('aoAmt').value) : 0;
+  fsDraw(finalMat, null);
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  if (dirty && rtScene) { dirty = false; renderNow(); }
+}
+
+// ---------------------------------------------------------------- Load the court
+const canopyMeshes = [];
+function buildCourt(meshes, bin) {
+  const root = new THREE.Group();
+  const M = new THREE.Matrix4();
+  for (const m of meshes) {
+    const g = G[m.part];
+    if (!g) throw new Error('数据里有未知部件：' + m.part);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, m.pos, m.verts * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(bin, m.nor, m.verts * 3), 3, true));
+    geo.setAttribute('aGrad', new THREE.BufferAttribute(new Uint8Array(bin, m.grad, m.verts), 1, true));
+    geo.setIndex(new THREE.BufferAttribute(m.wide ? new Uint32Array(bin, m.ind, m.idx) : new Uint16Array(bin, m.ind, m.idx), 1));
+    const obj = new THREE.InstancedMesh(geo, g.mat, m.instances.length);
+    m.instances.forEach((a, i) => obj.setMatrixAt(i, M.fromArray(a)));
+    obj.instanceMatrix.needsUpdate = true;
+    obj.castShadow = !g.noShadow;
+    obj.receiveShadow = !g.noShadow;
+    obj.frustumCulled = false;
+    root.add(obj);
+    if (m.part === 'canopy') canopyMeshes.push(obj);
+  }
+  scene.add(root);
+}
+
+// Roads, the terrace and placeholders are the plain shapes that build_garden.py places in the level.
+function primGeometry(shape, gradX) {
+  let g;
+  if (shape === 'box') g = new THREE.BoxGeometry(1, 1, 1);
+  else if (shape === 'cyl') g = new THREE.CylinderGeometry(1, 1, 1, 64);
+  else if (shape === 'tube') g = new THREE.CylinderGeometry(1, 1, 1, 96, 1, true);
+  else if (shape === 'disc') g = new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2);
+  else if (shape === 'ring') g = new THREE.TorusGeometry(1, 0.035, 10, 160).rotateX(Math.PI / 2);
+  else g = new THREE.IcosahedronGeometry(1, 3);
+  g.deleteAttribute('uv');
+  const p = g.attributes.position, t = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    if (shape === 'disc') t[i] = Math.hypot(p.getX(i), p.getZ(i));
+    else if (shape === 'ring') t[i] = Math.atan2(p.getZ(i), p.getX(i)) / (2 * Math.PI) + 0.5;
+    else t[i] = gradX ? p.getX(i) + 0.5 : p.getY(i) + 0.5;
+  }
+  g.setAttribute('aGrad', new THREE.BufferAttribute(t, 1));
+  return g;
+}
+function buildPrims(prims) {
+  const groups = new Map();
+  for (const item of prims) {
+    const key = item.part + '|' + item.shape;
+    if (!groups.has(key)) groups.set(key, { part: item.part, shape: item.shape, list: [] });
+    groups.get(key).list.push(item.m);
+  }
+  const M = new THREE.Matrix4();
+  for (const { part: key, shape, list } of groups.values()) {
+    const g = G[key];
+    if (!g) throw new Error('数据里有未知部件：' + key);
+    const obj = new THREE.InstancedMesh(primGeometry(shape, g.gradX), g.mat, list.length);
+    list.forEach((a, i) => obj.setMatrixAt(i, M.fromArray(a)));
+    obj.castShadow = !g.noShadow;
+    obj.receiveShadow = !g.noShadow;
+    obj.frustumCulled = false;
+    scene.add(obj);
+  }
+  const sea = new THREE.CircleGeometry(90000, 128).rotateX(-Math.PI / 2);
+  sea.deleteAttribute('uv');
+  sea.setAttribute('aGrad', new THREE.BufferAttribute(new Float32Array(sea.attributes.position.count).fill(0.5), 1));
+  const mist = new THREE.Mesh(sea, G.mist.mat);
+  mist.frustumCulled = false;
+  scene.add(mist);
+}
+
+// Optional plants, off by default: they are additions the models do not contain.
+const vegRoot = new THREE.Group();
+vegRoot.position.set(-5805, 650, 145);
+vegRoot.rotation.y = -Math.PI / 2;
+function blob(r, sy, detail, seed) {
+  const g = new THREE.IcosahedronGeometry(r, detail);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + 0.07 * Math.sin(x * 0.09 + seed) * Math.sin(y * 0.11 + seed * 2) * Math.sin(z * 0.08 + seed * 3);
+    p.setXYZ(i, x * k, y * k * sy, z * k);
+  }
+  g.deleteAttribute('uv');
+  g.deleteAttribute('normal');
+  const merged = mergeVertices(g, 0.01);
+  merged.computeVertexNormals();
+  return merged;
+}
+function buildVegetation(veg) {
+  const pill = new THREE.CapsuleGeometry(46, 165, 8, 18);
+  pill.deleteAttribute('uv');
+  pill.translate(0, 125, 0);
+  const parts = [[58, 0, 42, 0, 0.82], [40, 46, 28, 22, 0.8], [34, -44, 24, -18, 0.85], [26, 8, 62, 30, 0.8]].map(([r, x, y, z, s], i) => {
+    const g = blob(r, s, 3, i + 1); g.translate(x, y, z); return g;
+  });
+  const bush = mergeGeometries(parts);
+  const small = mergeGeometries([blob(17, 1.5, 2, 5), (() => { const g = blob(11, 1.1, 2, 7); g.translate(17, -4, 6); return g; })(), (() => { const g = blob(9, 1.2, 2, 9); g.translate(-14, -5, -7); return g; })()].map(g => { g.deleteAttribute('uv'); return g; }));
+  small.translate(0, 18, 0);
+  const add = (geo, g, list) => {
+    const y = geo.attributes.position;
+    geo.computeBoundingBox();
+    const t = new Float32Array(y.count);
+    for (let i = 0; i < y.count; i++) t[i] = (y.getY(i) - geo.boundingBox.min.y) / (geo.boundingBox.max.y - geo.boundingBox.min.y);
+    geo.setAttribute('aGrad', new THREE.BufferAttribute(t, 1));
+    const obj = new THREE.InstancedMesh(geo, g.mat, list.length);
+    const T = new THREE.Object3D();
+    list.forEach(([x, y, z, s, rot], i) => {
+      T.position.set(x, y - 4, z); T.rotation.set(0, rot, 0); T.scale.setScalar(s); T.updateMatrix();
+      obj.setMatrixAt(i, T.matrix);
+    });
+    obj.castShadow = obj.receiveShadow = true;
+    obj.frustumCulled = false;
+    vegRoot.add(obj);
+  };
+  add(pill, G.vegPill, veg.pill);
+  add(bush, G.vegBush, veg.bush);
+  add(small, G.vegSmall, veg.small);
+  vegRoot.visible = false;
+  scene.add(vegRoot);
+}
+
+// ---------------------------------------------------------------- Cameras (level centimetres, Y up)
+const inWind = ([x, y, z]) => [-z - 5805, y + 650, x + 145];
+const CAMS = {
+  '全景': { p: [-7600, 8200, 13000], t: [0, 300, -1200], fov: 30, focus: 0.5 },
+  '长桥': { p: [0, 460, 5900], t: [0, 420, 2500], fov: 42, focus: 0.45 },
+  '钟楼': { p: [2100, 1250, 3100], t: [0, 1700, 0], fov: 40, focus: 0.5 },
+  '风铃院': { p: inWind([-2600, 2300, 3600]), t: inWind([100, 60, -200]), fov: 30, focus: 0.5 },
+  '风车': { p: inWind([1450, 330, 1720]), t: inWind([640, 105, 1040]), fov: 30, focus: 0.5 },
+  '拱门': { p: inWind([230, 215, 245]), t: inWind([-85, 270, 750]), fov: 38, focus: 0.5 },
+  '落叶院': { p: [2700, 2500, -2700], t: [0, 450, -6000], fov: 32, focus: 0.5 },
+  '八棵树': { p: [-400, 800, -4400], t: [0, 700, -6000], fov: 44, focus: 0.5 },
+  '镜水院': { p: [3380, 1020, -1500], t: [5300, 240, -80], fov: 42, focus: 0.5 },
+  '荷叶路': { p: [3650, 360, -60], t: [5100, 220, -210], fov: 38, focus: 0.5 },
+  '喷泉': { p: [4650, 520, -360], t: [5883, 380, -50], fov: 38, focus: 0.5 },
+  '桥头植物': { p: [3480, 300, -330], t: [3850, 195, 120], fov: 34, focus: 0.5 },
+  '蘑菇草丛': { p: [-180, 600, -4480], t: [-420, 465, -4790], fov: 34, focus: 0.5 },
+};
+let camName = '全景';
+function setCam(name) {
+  camName = name;
+  const c = CAMS[name];
+  camera.position.set(...c.p);
+  controls.target.set(...c.t);
+  camera.fov = c.fov;
+  camera.updateProjectionMatrix();
+  finalMat.uniforms.uFocus.value = c.focus;
+  controls.update();
+  document.querySelectorAll('#cams button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === name)));
+  invalidate();
+}
+for (const name of Object.keys(CAMS)) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.addEventListener('click', () => setCam(name));
+  $('cams').append(b);
+}
+
+// ---------------------------------------------------------------- Colour maths (OKLCH, perceptually even lightness and chroma)
+const toLin = c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const toSrgb = c => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+function hexToLch(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = toLin((n >> 16 & 255) / 255), g = toLin((n >> 8 & 255) / 255), b = toLin((n & 255) / 255);
+  const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+  const L = 0.2105 * l + 0.7936 * m - 0.0041 * s, A = 1.9779 * l - 2.4286 * m + 0.4506 * s, B = 0.0259 * l + 0.7828 * m - 0.8087 * s;
+  return [L, Math.hypot(A, B), Math.atan2(B, A) * 180 / Math.PI];
+}
+function lchToLinear(L, C, H) {
+  const A = C * Math.cos(H * Math.PI / 180), B = C * Math.sin(H * Math.PI / 180);
+  const l = (L + 0.3963 * A + 0.2158 * B) ** 3, m = (L - 0.1056 * A - 0.0639 * B) ** 3, s = (L - 0.0895 * A - 1.2915 * B) ** 3;
+  return [4.0767 * l - 3.3077 * m + 0.2310 * s, -1.2684 * l + 2.6098 * m - 0.3413 * s, -0.0042 * l - 0.7034 * m + 1.7076 * s];
+}
+// Lowers chroma until the colour fits sRGB, so strong slider values keep their hue.
+function lchToFit(L, C, H) {
+  L = THREE.MathUtils.clamp(L, 0.02, 0.99);
+  let rgb = lchToLinear(L, C, H);
+  for (let i = 0; i < 12 && rgb.some(v => v < -0.001 || v > 1.001); i++) { C *= 0.88; rgb = lchToLinear(L, C, H); }
+  return rgb.map(v => THREE.MathUtils.clamp(v, 0, 1));
+}
+function linearToHex(rgb) {
+  return '#' + rgb.map(v => Math.round(toSrgb(v) * 255).toString(16).padStart(2, '0')).join('');
+}
+const lchHex = (L, C, H) => linearToHex(lchToFit(L, C, H));
+
+// ---------------------------------------------------------------- Sliders
+const SLIDERS = {
+  colorRows: [
+    ['lift', '整体明度', -0.2, 0.2, 0.01, 0], ['chroma', '整体彩度', 0, 2, 0.01, 1], ['spread', '拉开明度', 0.5, 2, 0.01, 1], ['hueShift', '整体色相', -180, 180, 1, 0],
+    ['gradK', '渐变强度', 0, 2, 0.01, 1], ['gradHue', '渐变色相差', -60, 60, 1, 14], ['shadowMix', '暗部偏色', 0, 1, 0.01, 0.5],
+  ],
+  materialRows: [
+    ['clay', '手捏起伏', 0, 2.5, 0.05, 1], ['grain', '细颗粒', 0, 2.5, 0.05, 1], ['rim', '边缘柔光', 0, 2.5, 0.05, 1], ['outline', '描边', 0, 1.5, 0.01, 0],
+    ['paper', '纸纹', 0, 1, 0.01, 0], ['wobble', '线条抖动', 0, 1, 0.01, 0], ['bloom', '辉光', 0, 1.5, 0.01, 0.05], ['fog', '空气雾', 0, 2, 0.01, 0],
+  ],
+  lightRows: [
+    ['sunEl', '太阳高度', 15, 85, 1, 52], ['sunAz', '太阳方位', 0, 360, 1, 218], ['sun', '阳光强度', 0, 4, 0.05, 2.2], ['env', '环境光', 0, 2.5, 0.05, 0.85],
+    ['aoAmt', '软阴影强度', 0, 2, 0.05, 1], ['dof', '微缩景深', 0, 2, 0.05, 0.7], ['expo', '曝光', 0.4, 1.8, 0.01, 1],
+  ],
+};
+const fmt = (el) => (+el.value).toFixed(+el.step < 1 ? 2 : 0);
+function makeRow(host, [id, label, min, max, step, value], onInput) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const name = document.createElement('span');
+  name.textContent = label;
+  const input = Object.assign(document.createElement('input'), { type: 'range', id, min, max, step, value });
+  input.setAttribute('aria-label', label);
+  const out = document.createElement('output');
+  out.textContent = fmt(input);
+  input.addEventListener('input', () => { out.textContent = fmt(input); onInput(id); });
+  row.append(name, input, out);
+  host.append(row);
+}
+function setSlider(id, value) {
+  const el = $(id);
+  el.value = value;
+  el.parentElement.querySelector('output').textContent = fmt(el);
+}
+const COLOR_SLIDERS = new Set(['lift', 'chroma', 'spread', 'hueShift', 'gradHue']);
+for (const [host, rows] of Object.entries(SLIDERS)) {
+  for (const spec of rows) makeRow($(host), spec, id => (COLOR_SLIDERS.has(id) ? applyColors() : applyLight()));
+}
+for (const id of ['sunEl', 'sunAz']) $(id).addEventListener('change', () => { rebuildEnv(); invalidate(); });
+
+// ---------------------------------------------------------------- Palette state
+let palette = {};
+let paletteName = '';
+let target = { kind: 'role', key: 'grass', state: 'b' };
+
+// Silent colours follow the restored ones: nearly grey, a little cooler, in a narrower lightness range.
+function silentOf(L, C, H) {
+  return [0.62 + (L - 0.62) * 0.72, Math.min(C * 0.14, 0.022), H];
+}
+function globalAdjust(L, C, H) {
+  const pivot = 0.68, spread = +$('spread').value;
+  return [pivot + (L - pivot) * spread + +$('lift').value, C * +$('chroma').value, H + +$('hueShift').value];
+}
+function partColours(g) {
+  const pair = g.fixed ? [[g.fixed, 0], [g.fixed, 0]] : g.spec.map(([role, dL]) => [palette[role], dL]);
+  const hueStep = g.fixed ? 0 : +$('gradHue').value;
+  const out = { b: [], a: [] };
+  pair.forEach(([hex, dL], i) => {
+    const own = i ? g.ov.b2 : g.ov.b;
+    const base = hexToLch(own ?? hex);
+    const b = [base[0] + (own ? 0 : dL) + g.ov.dL, base[1] * g.ov.kC, base[2] + g.ov.dH + (own || !i ? 0 : hueStep)];
+    out.b.push(lchToFit(...globalAdjust(...b)));
+    const a = g.ov.a ? (() => { const s = hexToLch(g.ov.a); return [s[0] + (i ? 0.04 : -0.02), s[1], s[2]]; })() : silentOf(...b);
+    out.a.push(lchToFit(...globalAdjust(...a)));
+  });
+  return out;
+}
+function applyPartMaterial(g) {
+  g.mat.metalness = g.ov.metal;
+  g.mat.roughness = Math.max(g.ov.rough * styleData.rough, 0.05);
+  g.u.uEmit.value = g.ov.emit;
+}
+function mixHex(x, y, t) {
+  const p = hexToLch(x), q = hexToLch(y);
+  const ax = p[1] * Math.cos(p[2] * Math.PI / 180), ay = p[1] * Math.sin(p[2] * Math.PI / 180);
+  const bx = q[1] * Math.cos(q[2] * Math.PI / 180), by = q[1] * Math.sin(q[2] * Math.PI / 180);
+  const cx = ax + (bx - ax) * t, cy = ay + (by - ay) * t;
+  return lchToFit(p[0] + (q[0] - p[0]) * t, Math.hypot(cx, cy), Math.atan2(cy, cx) * 180 / Math.PI);
+}
+function applyColors() {
+  for (const g of Object.values(G)) {
+    const c = partColours(g);
+    g.u.uB1.value.setRGB(...c.b[0]); g.u.uB2.value.setRGB(...c.b[1]);
+    g.u.uA1.value.setRGB(...c.a[0]); g.u.uA2.value.setRGB(...c.a[1]);
+    g.final = { b: c.b.map(linearToHex), a: c.a.map(linearToHex) };
+  }
+  const [top, mid, low] = palette.sky;
+  const far = mixHex(palette.deep2, low, 0.55), near = mixHex(palette.deep2, low, 0.28), mist = mixHex(low, '#ffffff', 0.35);
+  const skyB = [mixHex(top, top, 0), mixHex(mid, mid, 0), mixHex(low, low, 0), far, near, mist];
+  skyU.uB.value.forEach((v, i) => v.setRGB(...skyB[i]));
+  shared.uMistFar.value.setRGB(...mist);
+  refreshPaletteUi();
+  invalidate();
+}
+function setPalette(name) {
+  paletteName = name;
+  palette = JSON.parse(JSON.stringify(PALETTES[name]));
+  for (const g of Object.values(G)) { g.ov = freshOverride(g); applyPartMaterial(g); }
+  document.querySelectorAll('#palettes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.name === name)));
+  applyColors();
+  rebuildEnv();
+  invalidate();
+}
+function assignColour(hex) {
+  if (target.kind === 'role') palette[target.key] = hex;
+  else G[target.key].ov[target.state] = hex;
+  document.querySelectorAll('#palettes button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  paletteName = paletteName.endsWith('（已改）') ? paletteName : paletteName + '（已改）';
+  applyColors();
+}
+function selectTarget(next) {
+  target = { state: 'b', ...next };
+  $('groupRows').hidden = $('groupReset').hidden = $('pickedState').hidden = target.kind !== 'group';
+  if (target.kind === 'group') {
+    const ov = G[target.key].ov;
+    setSlider('gL', ov.dL); setSlider('gC', ov.kC); setSlider('gH', ov.dH); setSlider('gM', ov.metal); setSlider('gR', ov.rough); setSlider('gE', ov.emit);
+  }
+  refreshPaletteUi();
+}
+function refreshPaletteUi() {
+  document.querySelectorAll('#roles button').forEach(b => {
+    b.style.background = palette[b.dataset.key];
+    b.setAttribute('aria-pressed', String(target.kind === 'role' && target.key === b.dataset.key));
+  });
+  document.querySelectorAll('#parts button').forEach(b => {
+    const g = G[b.dataset.key];
+    b.querySelector('i').style.background = g.final?.b[0] ?? '#ccc';
+    b.setAttribute('aria-pressed', String(target.kind === 'group' && target.key === b.dataset.key));
+  });
+  const g = target.kind === 'group' ? G[target.key] : null;
+  $('pickedName').textContent = '正在改：' + (g ? g.name : ROLES[target.key]);
+  $('pickB').setAttribute('aria-pressed', String(target.state === 'b'));
+  $('pickB2').setAttribute('aria-pressed', String(target.state === 'b2'));
+  $('pickA').setAttribute('aria-pressed', String(target.state === 'a'));
+  const shown = g && (target.state === 'a' ? g.final?.a[0] : target.state === 'b2' ? g.final?.b[1] : g.final?.b[0]);
+  $('pickColor').value = g ? shown ?? '#cccccc' : palette[target.key];
+
+  // Lightness of every model part along a black-to-white bar. Plants count only while they are shown.
+  const strip = $('valueStrip');
+  strip.textContent = '';
+  const values = [];
+  for (const [key, part] of Object.entries(G)) {
+    if (!part.final || (key.startsWith('veg') && !$('veg').checked)) continue;
+    const L = hexToLch(part.final.b[0])[0];
+    values.push(L);
+    const tick = document.createElement('i');
+    tick.style.left = (L * 100).toFixed(1) + '%';
+    tick.title = part.name;
+    if (target.kind === 'group' && target.key === key) tick.className = 'on';
+    strip.append(tick);
+  }
+  if (values.length) $('valueNote').textContent = `各部件明度分布：跨度 ${Math.round((Math.max(...values) - Math.min(...values)) * 100)}（0 到 100）。蓝线是当前选中的部件。`;
+}
+
+for (const name of Object.keys(PALETTES)) {
+  const b = document.createElement('button');
+  b.className = 'palette';
+  b.dataset.name = name;
+  const strip = document.createElement('span');
+  strip.className = 'strip';
+  for (const role of Object.keys(ROLES)) {
+    const i = document.createElement('i');
+    i.style.background = PALETTES[name][role];
+    strip.append(i);
+  }
+  const label = document.createElement('span');
+  label.textContent = name;
+  b.append(strip, label);
+  b.addEventListener('click', () => setPalette(name));
+  $('palettes').append(b);
+}
+for (const [key, name] of Object.entries(ROLES)) {
+  const b = document.createElement('button');
+  b.className = 'role';
+  b.dataset.key = key;
+  b.innerHTML = '<span></span>';
+  b.firstChild.textContent = name;
+  b.addEventListener('click', () => selectTarget({ kind: 'role', key }));
+  $('roles').append(b);
+}
+// The colour board: twelve hues at five lightness steps, with a grey column.
+const BOARD_L = [0.92, 0.8, 0.68, 0.54, 0.38];
+BOARD_L.forEach((L) => {
+  for (let i = 0; i < 13; i++) {
+    const hex = i === 12 ? lchHex(L, 0, 0) : lchHex(L, 0.2, i * 30 + 20);
+    const b = document.createElement('button');
+    b.style.background = hex;
+    b.setAttribute('aria-label', '颜色 ' + hex);
+    b.addEventListener('click', () => assignColour(hex));
+    $('grid').append(b);
+  }
+});
+$('pickColor').addEventListener('input', () => assignColour($('pickColor').value));
+$('pickB').addEventListener('click', () => { target.state = 'b'; refreshPaletteUi(); });
+$('pickB2').addEventListener('click', () => { target.state = 'b2'; refreshPaletteUi(); });
+$('pickA').addEventListener('click', () => { target.state = 'a'; refreshPaletteUi(); });
+let partArea = '';
+for (const [key, g] of Object.entries(G)) {
+  if (g.area !== partArea) {
+    partArea = g.area;
+    const title = document.createElement('h2');
+    title.textContent = partArea;
+    $('parts').append(title);
+  }
+  const b = document.createElement('button');
+  b.className = 'chip';
+  b.dataset.key = key;
+  b.innerHTML = '<i></i><span></span>';
+  b.lastChild.textContent = g.name;
+  b.addEventListener('click', () => selectTarget({ kind: 'group', key }));
+  $('parts').append(b);
+}
+const PART_FIELD = { gL: 'dL', gC: 'kC', gH: 'dH', gM: 'metal', gR: 'rough', gE: 'emit' };
+for (const spec of [['gL', '部件明度', -0.4, 0.4, 0.01, 0], ['gC', '部件彩度', 0, 2.5, 0.01, 1], ['gH', '部件色相', -180, 180, 1, 0],
+  ['gM', '金属度', 0, 1, 0.01, 0], ['gR', '粗糙度', 0.05, 1, 0.01, 0.78], ['gE', '自发光', 0, 6, 0.05, 0]]) {
+  makeRow($('groupRows'), spec, id => {
+    const g = G[target.key];
+    g.ov[PART_FIELD[id]] = +$(id).value;
+    applyPartMaterial(g);
+    applyColors();
+  });
+}
+$('groupReset').addEventListener('click', () => {
+  const g = G[target.key];
+  g.ov = freshOverride(g);
+  applyPartMaterial(g);
+  selectTarget({ kind: 'group', key: target.key });
+  applyColors();
+});
+
+// ---------------------------------------------------------------- Render styles
+// Each style sets sliders the viewer can keep tuning, plus shading choices that have no slider. Palettes stay independent.
+const STYLES = {
+  '黏土微缩': { set: { clay: 1, grain: 1, rim: 1, outline: 0, paper: 0, wobble: 0, bloom: 0.05, fog: 0, shadowMix: 0.5, sunEl: 52, sun: 2.2, env: 0.85, aoAmt: 1, dof: 0.7, expo: 1 }, cel: 0, rough: 1, coat: 0, sheen: 0.22, vig: 0, tint: '#7f78d0', ink: '#2c3050', sunColor: '#fff0d8', line: 1.5 },
+  '卡通描边': { set: { clay: 0, grain: 0, rim: 0.2, outline: 1, paper: 0, wobble: 0, bloom: 0, fog: 0, shadowMix: 0.85, sunEl: 52, sun: 2.2, env: 1, aoAmt: 0.45, dof: 0, expo: 1 }, cel: 3, celSoft: 0.05, celGain: 0.82, rough: 1, coat: 0, sheen: 0, vig: 0, tint: '#6f78d8', ink: '#22264a', sunColor: '#fff4e0', line: 1.6 },
+  '平涂插画': { set: { clay: 0, grain: 0, rim: 0, outline: 0, paper: 0, wobble: 0, bloom: 0, fog: 0.1, shadowMix: 0.9, sunEl: 40, sun: 2.4, env: 1.1, aoAmt: 0.2, dof: 0, expo: 1 }, cel: 2, celSoft: 0.03, celGain: 0.86, rough: 1, coat: 0, sheen: 0, vig: 0, tint: '#7c7ce0', ink: '#22264a', sunColor: '#fff4e0', line: 1.5 },
+  '水彩手绘': { set: { clay: 0.3, grain: 0.5, rim: 0.3, outline: 0.55, paper: 0.8, wobble: 0.3, bloom: 0, fog: 0.2, shadowMix: 0.9, sunEl: 48, sun: 2.3, env: 1.05, aoAmt: 0.65, dof: 0, expo: 1.08 }, cel: 4, celSoft: 0.32, celGain: 0.58, rough: 1, coat: 0, sheen: 0, vig: 0, tint: '#7f9ae8', ink: '#6a6a90', sunColor: '#fff2dc', line: 1.2 },
+  '暖光柔雾': { set: { clay: 0.6, grain: 0.4, rim: 1.7, outline: 0, paper: 0, wobble: 0, bloom: 0.75, fog: 0.8, shadowMix: 0.75, sunEl: 21, sun: 3.2, env: 0.72, aoAmt: 1, dof: 0.6, expo: 1 }, cel: 0, rough: 1, coat: 0, sheen: 0.35, vig: 0.5, tint: '#7060c0', ink: '#2c3050', sunColor: '#ffcf9a', line: 1.5 },
+  '釉面玩具': { set: { clay: 0.25, grain: 0, rim: 0.4, outline: 0, paper: 0, wobble: 0, bloom: 0.22, fog: 0, shadowMix: 0.55, sunEl: 55, sun: 2.3, env: 1.15, aoAmt: 1.05, dof: 1, expo: 1 }, cel: 0, rough: 0.34, coat: 0.85, sheen: 0, vig: 0.15, tint: '#7f78d0', ink: '#2c3050', sunColor: '#fff4e4', line: 1.5 },
+};
+let styleName = '';
+let styleData = STYLES['黏土微缩'];
+function setStyle(name) {
+  styleName = name;
+  styleData = STYLES[name];
+  for (const [id, value] of Object.entries(styleData.set)) setSlider(id, value);
+  shared.uCel.value = styleData.cel;
+  shared.uCelSoft.value = styleData.celSoft ?? 0.05;
+  shared.uCelGain.value = styleData.celGain ?? 0.6;
+  shared.uShadowTint.value.set(styleData.tint);
+  finalMat.uniforms.uInk.value.set(styleData.ink);
+  finalMat.uniforms.uVig.value = styleData.vig;
+  finalMat.uniforms.uLine.value = styleData.line * renderer.getPixelRatio();
+  for (const g of Object.values(G)) {
+    applyPartMaterial(g);
+    g.mat.clearcoat = g.metal ? 0 : styleData.coat;
+    g.mat.clearcoatRoughness = 0.18;
+    g.mat.sheen = g.metal ? 0 : styleData.sheen;
+    g.mat.needsUpdate = true;
+  }
+  document.querySelectorAll('#styles button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === name)));
+  applyLight();
+  rebuildEnv();
+  invalidate();
+}
+for (const name of Object.keys(STYLES)) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.addEventListener('click', () => setStyle(name));
+  $('styles').append(b);
+}
+
+function applyLight() {
+  const el = THREE.MathUtils.degToRad(+$('sunEl').value), az = THREE.MathUtils.degToRad(+$('sunAz').value);
+  const t = shared.uRestore.value;
+  sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+  fitSun();
+  sun.intensity = +$('sun').value * (0.72 + 0.28 * t);
+  sun.color.set('#dfe6ee').lerp(new THREE.Color(styleData.sunColor), t);
+  scene.environmentIntensity = +$('env').value * (0.82 + 0.18 * t);
+  shared.uClayK.value = +$('clay').value;
+  shared.uGrainK.value = +$('grain').value;
+  shared.uRimK.value = +$('rim').value;
+  shared.uShadowMix.value = +$('shadowMix').value;
+  shared.uGradK.value = +$('gradK').value;
+  const u = finalMat.uniforms;
+  u.uDof.value = +$('dof').value;
+  u.uExpo.value = +$('expo').value;
+  u.uSat.value = 0.82 + 0.18 * t;
+  u.uOutline.value = +$('outline').value;
+  u.uPaper.value = +$('paper').value;
+  u.uWobble.value = +$('wobble').value;
+  u.uBloom.value = +$('bloom').value;
+  u.uFog.value = +$('fog').value;
+  u.uGray.value = $('gray').checked ? 1 : 0;
+  invalidate();
+}
+$('gray').addEventListener('change', applyLight);
+$('restore').addEventListener('input', () => { shared.uRestore.value = +$('restore').value; applyLight(); });
+$('restore').addEventListener('change', () => { rebuildEnv(); invalidate(); });
+$('veg').addEventListener('change', () => { vegRoot.visible = $('veg').checked; refreshPaletteUi(); invalidate(); });
+$('ao').addEventListener('change', invalidate);
+$('canopy').addEventListener('change', () => {
+  for (const mesh of canopyMeshes) mesh.visible = $('canopy').checked;
+  invalidate();
+});
+$('openPanel').addEventListener('click', () => {
+  const p = $('panel'); p.hidden = !p.hidden;
+  $('openPanel').setAttribute('aria-expanded', String(!p.hidden));
+});
+controls.addEventListener('change', invalidate);
+addEventListener('resize', () => { resize(); finalMat.uniforms.uLine.value = styleData.line * renderer.getPixelRatio(); });
+
+function currentParams() {
+  const out = { 相机: camName, 状态: +$('restore').value, 风格: styleName, 配色方案: paletteName, 调色盘: { ...palette }, 部件: {}, 拉条: {} };
+  for (const g of Object.values(G)) {
+    out.部件[g.name] = { 复苏渐变: g.final.b, 沉寂渐变: g.final.a, 粗糙度: g.ov.rough, 金属度: g.ov.metal, 自发光: g.ov.emit, 起伏厘米: g.clay, 起伏尺度: g.clayScale, 颗粒: g.grain, 边缘光: g.rim };
+  }
+  document.querySelectorAll('#colorRows input[type=range], #materialRows input[type=range], #lightRows input[type=range]').forEach(el => { out.拉条[el.id] = +el.value; });
+  out.拉条.植被 = $('veg').checked;
+  out.拉条.镜水院高处模型 = $('canopy').checked;
+  return JSON.stringify(out, null, 1);
+}
+$('copy').addEventListener('click', async () => {
+  const text = currentParams(), box = $('dump');
+  box.value = text;
+  box.hidden = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy').textContent = '已复制';
+  } catch {
+    box.select();
+    $('copy').textContent = '请手动复制下面的文字';
+  }
+});
+
+// Used by the capture script when rendering stills on the development machine.
+window.echoStyle = {
+  cams: CAMS,
+  async shot(name, { state = 1, cam = '全景', veg = false, style = '黏土微缩', palette = '糖果撞色', gray = false } = {}) {
+    $('restore').value = state; shared.uRestore.value = state;
+    $('veg').checked = veg; vegRoot.visible = veg;
+    $('gray').checked = gray;
+    setPalette(palette); setStyle(style); setCam(cam);
+    renderNow();
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    const res = await fetch('/shots/' + name + '.png', { method: 'POST', body: blob });
+    return res.status;
+  },
+};
+
+// ---------------------------------------------------------------- Start
+(async () => {
+  try {
+    if (!renderer.capabilities.isWebGL2) throw new Error('需要 WebGL2');
+    const meta = await fetch('data/garden.json', { cache: 'no-cache' }).then(r => r.json());
+    await Promise.all(meta.courts.map(court => fetch(court.file, { cache: 'no-cache' }).then(r => r.text()).then(text => {
+      const raw = atob(text), bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      buildCourt(court.meshes, bytes.buffer);
+    })));
+    buildPrims(meta.prims);
+    buildVegetation(meta.veg);
+    resize();
+    setCam('全景');
+    setPalette('糖果撞色');
+    setStyle('黏土微缩');
+    if (innerWidth >= 900) $('openPanel').click();
+    $('status').hidden = true;
+    window.echoReady = true;
+    loop();
+  } catch (err) {
+    $('status').textContent = '载入失败：' + err.message;
+    console.error(err);
+  }
+})();
+</script>

@@ -4,6 +4,9 @@
 /Intermediate/
 /Saved/
 
+# Stills from the sample page; regenerate them with window.echoStyle.shot
+/Scripts/three/shots/
+
 # IDE and generated project files
 /.vs/
 /.idea/

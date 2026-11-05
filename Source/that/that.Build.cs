@@ -18,13 +18,16 @@ public class that : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
-			"Slate"
+			"Slate",
+			"AudioMixer",
+			"Niagara"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PrivateDependencyModuleNames.AddRange(new string[] { "SlateCore" });
 
 		PublicIncludePaths.AddRange(new string[] {
 			"that",
+			"that/Echo",
 			"that/Variant_Platforming",
 			"that/Variant_Platforming/Animation",
 			"that/Variant_Combat",

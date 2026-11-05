@@ -11,6 +11,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "that.h"
+#include "Echo/EchoPlayerComponent.h"
 
 AthatCharacter::AthatCharacter()
 {
@@ -46,6 +47,8 @@ AthatCharacter::AthatCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 
+	EchoPlayer = CreateDefaultSubobject<UEchoPlayerComponent>(TEXT("EchoPlayer"));
+
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 }
@@ -65,6 +68,9 @@ void AthatCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &AthatCharacter::Look);
+
+		// Interacting
+		EchoPlayer->SetupInput(EnhancedInputComponent);
 	}
 	else
 	{
