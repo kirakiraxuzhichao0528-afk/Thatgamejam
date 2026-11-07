@@ -107,6 +107,11 @@ summary { cursor: pointer; font-weight: 600; font-size: 13px; }
     <label class="check"><input id="anim" type="checkbox" checked> 动画</label>
     <div class="row"><span>画质</span><select id="quality" aria-label="画质"><option value="low">低</option><option value="mid">中</option><option value="high">高</option></select><span></span></div>
   </div></details>
+  <details open><summary>机关效果预览</summary><div id="fxRows">
+    <p class="note">落叶院按顺序触树时，地面花纹一瓣一瓣点亮，八瓣全亮后外圈也亮。下面两个按钮预览触对树时的落叶和完成时的落叶汇聚，可以切到「八棵树」镜头看。</p>
+    <div class="row"><span>落叶院进度</span><input id="pattern" type="range" min="0" max="1" step="0.125" value="0" aria-label="落叶院进度"><span id="patternV">0/8</span></div>
+    <div class="choices"><button id="leafTouch">触树落叶</button><button id="leafGather">落叶汇聚</button></div>
+  </div></details>
   <details open><summary>单独调部件</summary><div>
     <div class="parts" id="parts"></div>
     <div id="groupRows" style="display:grid;gap:8px" hidden></div>
@@ -128,6 +133,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 13px; }
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/jsm/controls/OrbitControls.js';
 import { mergeGeometries, mergeVertices } from './vendor/jsm/utils/BufferGeometryUtils.js';
+import { buildProps, exportProp } from './props.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view');
@@ -222,6 +228,8 @@ addParts('镜水院', [
   ['islandStep', '中央岛·台阶', [['violet', -0.06], ['cool', -0.04]], stoneLook],
   ['islandTop', '中央岛·顶面', [['light', -0.04], ['sun', 0.08]], stoneLook],
   ['diverter', '分流机关', [['sun', -0.05], ['warm', 0.05]], { ...small, emit: 0.15 }],
+  ['diverterMark', '分流刻痕', [['sun', -0.04], ['warm', 0.04]], { ...small, emit: 0.35 }],
+  ['pillarStone', '共鸣柱·石身', [['cool', -0.1], ['light', -0.04]], stoneLook],
   ['plantRoundCrown', '圆树·树冠', [['deep2', -0.02], ['grass', 0.08]], { clay: 2, clayScale: 18, grain: 0.05, rim: 0.7, patch: 60 }],
   ['plantRoundTrunk', '圆树·树干', [['bark', -0.06], ['bark', 0.05]], { clay: 1, clayScale: 14, grain: 0.1, rim: 0.3, patch: 40 }],
   ['plantPineLeaf', '小松树·针叶', [['deep', 0.02], ['deep2', 0.05]], { clay: 2, clayScale: 16, grain: 0.05, rim: 0.7, patch: 60 }],
@@ -253,6 +261,7 @@ addParts('钟楼', [
   ['slotWind', '交付槽·风（占位）', [['sun', -0.1], ['sun', 0.02]], small],
   ['slotWood', '交付槽·木（占位）', [['grass', -0.1], ['grass', 0.02]], small],
   ['slotWater', '交付槽·水（占位）', [['cool', -0.1], ['cool', 0.02]], small],
+  ['slotStone', '交付槽·石座', [['light', -0.12], ['violet', -0.04]], stoneLook],
 ]);
 addParts('道路和长桥', [
   ['hubTop', '中央台地·顶面', [['grass', -0.02], ['grass2', 0]], lawn],
@@ -264,6 +273,8 @@ addParts('道路和长桥', [
   ['arch', '桥上拱门·立柱', [['light', -0.12], ['light', 0]], stoneLook],
   ['archTop', '桥上拱门·顶梁', [['warm', -0.02], ['sun', 0.08]], stoneLook],
   ['tutorial', '第一次聆听标记', null, { fixed: '#ffffff', emit: 3, clay: 0, grain: 0, rim: 0, patch: 60 }],
+  ['tutorialStone', '风铃雕塑·石身', [['light', -0.14], ['violet', -0.06]], stoneLook],
+  ['bridgeRail', '长桥·栏杆', [['bark', 0.1], ['light', -0.08]], { clay: 2, clayScale: 30, grain: 0.15, rim: 0.3, patch: 160 }],
   ['mist', '雾海', [['cool', 0.1], ['light', -0.02]], { rough: 1, clay: 0, grain: 0, rim: 0, patch: 2600, patchK: 1.6, emit: 0.7, far: 1, noShadow: true }],
 ]);
 for (const g of Object.values(G)) g.ov = freshOverride(g);
@@ -276,6 +287,7 @@ const shared = {
   uRipples: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uRingR: { value: 700 },
   uGrassH: { value: 16 }, uFurCell: { value: 7 }, uFoam: { value: new THREE.Color() },
   uFlowerA: { value: new THREE.Color() }, uFlowerB: { value: new THREE.Color() }, uFlowerC: { value: new THREE.Color() },
+  uPattern: { value: 0 }, uPatC: { value: new THREE.Vector4(0, 0, 1, 0) }, uPatColor: { value: new THREE.Color('#ffd36b') },
   uMistFar: { value: new THREE.Color() }, uGradK: { value: 1 }, uCel: { value: 0 }, uCelSoft: { value: 0.05 }, uCelGain: { value: 0.6 }, uShadowTint: { value: new THREE.Color('#7f78d0') }, uShadowMix: { value: 0.5 },
 };
 
@@ -300,6 +312,33 @@ float eRingAt(vec2 p, float width){
     sum += r.w * (1. - r.z) * smoothstep(width, 0., abs(length(p - r.xy) - reach));
   }
   return sum;
+}
+`;
+
+// 落叶院 ground pattern: eight leaf-shaped lobes around the lawn's centre, lighting one by one as the order is
+// played, then the outer ring when it is complete. uPatC is centre x, centre z, radius, start angle.
+// Scripts/ue/art_materials.py carries the same code in HLSL; keep the two in step.
+const PATTERN = /* glsl */`
+uniform float uPattern;
+uniform vec4 uPatC;
+uniform vec3 uPatColor;
+float ePattern(vec2 p){
+  vec2 d = (p - uPatC.xy) / uPatC.z;
+  float r = length(d);
+  if (r > 1.02) return 0.;
+  float a = mod(atan(d.y, d.x) - uPatC.w + 12.566371, 6.2831853);
+  float k = floor(a / .7853982);
+  float la = a - (k + .5) * .7853982;
+  float t = clamp((r - .22) / .64, 0., 1.);
+  float halfW = .33 * pow(sin(t * 3.14159), .8);
+  float inLobe = step(.22, r) * step(r, .86);
+  float w = .010 + .004 * t;
+  float stroke = smoothstep(w, w * .3, abs(abs(la) - halfW) * r) * inLobe;
+  stroke = max(stroke, smoothstep(.006, .002, abs(la) * r) * step(.26, r) * step(r, .8));
+  float ring = smoothstep(.012, .004, abs(r - .2)) + smoothstep(.01, .003, abs(r - .95));
+  float lit = step(k + .5, uPattern * 8.);
+  float full = step(.999, uPattern);
+  return stroke * mix(.12, 1., lit) + ring * mix(.12, 1., full);
 }
 `;
 
@@ -343,7 +382,8 @@ function makeMaterial(g) {
         uniform float uFlowerK;
         ${g.water ? 'uniform sampler2D uSdf; uniform vec4 uSdfRect; uniform float uWaterMode;' : ''}
         ${NOISE}
-        ${RINGS}`)
+        ${RINGS}
+        ${g.pattern ? PATTERN : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         // Each part blends along its own gradient; soft patches keep the blend from looking machine-made.
         float ePatch = eClay(vEW / uPatch) - .5;
@@ -431,14 +471,16 @@ function makeMaterial(g) {
           outgoingLight = mix(outgoingLight, uFoam, clamp(eRingAt(vEW.xz, 16.) + eRingAt(vEW.xz + 34., 9.) * .5, 0., 1.) * .8 * foamK);
         }` : ''}
         outgoingLight += eBase * uEmit + eFlowerLight;
+        ${g.pattern ? 'outgoingLight += uPatColor * ePattern(vEW.xz) * 1.8;' : ''}
         // The mist sea melts into the sky's mist band towards the horizon.
         outgoingLight = mix(outgoingLight, uMistFar, uFarK * smoothstep(9000.0, 40000.0, length(vEW - cameraPosition)));
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'echoClay' + (g.water ? 'W' : '') + (g.bob ? 'B' : '');
+  mat.customProgramCacheKey = () => 'echoClay' + (g.water ? 'W' : '') + (g.bob ? 'B' : '') + (g.pattern ? 'P' : '');
   return mat;
 }
 G.water.water = true;
+G.woodLawn.pattern = true;
 G.lotus.bob = true;
 for (const g of Object.values(G)) g.mat = makeMaterial(g);
 
@@ -735,6 +777,8 @@ function loop(now) {
 
 // ---------------------------------------------------------------- Load the court
 const canopyMeshes = [], scatterMeshes = [], growthSources = [];
+// World boxes of every model piece by part, and the court meshes, for placing the props against the models.
+const courtBoxes = {}, courtMeshes = [];
 const GROWS_ON = { ground: 'wind', woodLawn: 'wood', woodMound: 'wood', hubTop: 'hub' };
 function buildCourt(meshes, bin) {
   const root = new THREE.Group();
@@ -748,7 +792,13 @@ function buildCourt(meshes, bin) {
     geo.setAttribute('aGrad', new THREE.BufferAttribute(new Uint8Array(bin, m.grad, m.verts), 1, true));
     geo.setIndex(new THREE.BufferAttribute(m.wide ? new Uint32Array(bin, m.ind, m.idx) : new Uint16Array(bin, m.ind, m.idx), 1));
     const obj = new THREE.InstancedMesh(geo, g.mat, m.instances.length);
-    m.instances.forEach((a, i) => obj.setMatrixAt(i, M.fromArray(a)));
+    geo.computeBoundingBox();
+    m.instances.forEach((a, i) => {
+      obj.setMatrixAt(i, M.fromArray(a));
+      (courtBoxes[m.part] ??= []).push(geo.boundingBox.clone().applyMatrix4(M));
+    });
+    obj.userData.part = m.part;
+    courtMeshes.push(obj);
     obj.instanceMatrix.needsUpdate = true;
     obj.castShadow = !g.noShadow;
     obj.receiveShadow = !g.noShadow;
@@ -780,9 +830,16 @@ function primGeometry(shape, gradX) {
   g.setAttribute('aGrad', new THREE.BufferAttribute(t, 1));
   return g;
 }
+// Placeholders that props.js now models; their placements are kept for the props.
+const REPLACED = new Set(['slotWind', 'slotWood', 'slotWater', 'pillar', 'curtain', 'tutorial', 'landing', 'arch', 'archTop', 'bridge']);
+const primSpots = {};
 function buildPrims(prims) {
   const groups = new Map();
   for (const item of prims) {
+    if (REPLACED.has(item.part)) {
+      (primSpots[item.part] ??= []).push(new THREE.Matrix4().fromArray(item.m));
+      continue;
+    }
     const key = item.part + '|' + item.shape;
     if (!groups.has(key)) groups.set(key, { part: item.part, shape: item.shape, list: [] });
     groups.get(key).list.push(item.m);
@@ -805,6 +862,165 @@ function buildPrims(prims) {
   const mist = new THREE.Mesh(sea, G.mist.mat);
   mist.frustumCulled = false;
   scene.add(mist);
+}
+
+// ---------------------------------------------------------------- Props made in code (props.js)
+// The same geometry goes to UE through ?export and Scripts/ue/art_props.py, placed the same way as here.
+let props = null;
+const propRoot = new THREE.Group();
+const centreOf = boxes => boxes.reduce((b, x) => b.union(x), new THREE.Box3()).getCenter(new THREE.Vector3());
+const spot = m => new THREE.Vector3().setFromMatrixPosition(m);
+const place = (x, y, z, yaw = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(s, s, s));
+// Level values the props are placed by: the long bridge runs along z from 5500 to 3000 with its walking surface at 120.
+const LONG_BRIDGE = { from: 5500, to: 3000, top: 120, width: 520, centre: 4250, gate: 4200 };
+const PROP_SPOTS = [];
+function addProp(name, matrix, swap = {}) {
+  PROP_SPOTS.push({ name, matrix });
+  for (const p of props[name]) {
+    const g = G[swap[p.key] ?? p.key];
+    const mesh = new THREE.Mesh(p.geo, g.mat);
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.copy(matrix);
+    mesh.castShadow = mesh.receiveShadow = !g.noShadow;
+    mesh.frustumCulled = false;
+    propRoot.add(mesh);
+  }
+}
+function placeProps(bridgeText) {
+  props = buildProps(bridgeText);
+  ['slotWind', 'slotWood', 'slotWater'].forEach((key, i) => {
+    for (const m of primSpots[key] ?? []) {
+      const p = spot(m);
+      addProp(['SM_ArtSlotWind', 'SM_ArtSlotWood', 'SM_ArtSlotWater'][i], place(p.x, p.y - 40, p.z));
+      // The delivered look: an echo resting above each slot in its voice's colour, at the game's 0.45 scale.
+      addProp('SM_ArtEchoOrb', place(p.x, p.y + 70, p.z, 0, 0.45), { ringBase: ['ringWind', 'ringWood', 'ringWater'][i] });
+    }
+  });
+  for (const m of primSpots.pillar ?? []) { const p = spot(m); addProp('SM_ArtPillar', place(p.x, p.y - 250, p.z)); }
+  for (const m of primSpots.curtain ?? []) addProp('SM_ArtCurtain', m);
+  for (const m of primSpots.landing ?? []) { const p = spot(m); addProp('SM_ArtLanding', place(p.x, p.y + 5, p.z)); }
+  // The chime stands at the bridge's side with its arm over the walkway; the listening point stays in the middle.
+  for (const m of primSpots.tutorial ?? []) { const p = spot(m); addProp('SM_ArtChime', place(p.x + 200, LONG_BRIDGE.top, p.z, Math.PI)); }
+  addProp('SM_ArtBridgeGate', place(0, LONG_BRIDGE.top, LONG_BRIDGE.gate));
+  addProp('SM_ArtBridge', place(0, LONG_BRIDGE.top, LONG_BRIDGE.centre));
+  // Flat walkway before and after the arched bridge, overlapping its ends by 20 cm.
+  const box = new THREE.Box3();
+  for (const p of props.SM_ArtBridge) { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); }
+  const half = (box.max.z - box.min.z) / 2;
+  const flats = [[LONG_BRIDGE.from, LONG_BRIDGE.centre + half - 20], [LONG_BRIDGE.centre - half + 20, LONG_BRIDGE.to]];
+  const flatGeo = primGeometry('box', true);
+  for (const [a, b] of flats) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(0, LONG_BRIDGE.top - 10, (a + b) / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), new THREE.Vector3(Math.abs(a - b), 20, LONG_BRIDGE.width));
+    const mesh = new THREE.Mesh(flatGeo, G.bridge.mat);
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.copy(m);
+    mesh.castShadow = mesh.receiveShadow = true;
+    propRoot.add(mesh);
+  }
+  LONG_BRIDGE.flats = flats;
+  // Chevrons on the island floor, 2.3 m out from the diverter, pointing at the fountain and the two pillars.
+  const dv = centreOf(courtBoxes.diverter ?? []);
+  const fountain = centreOf(courtBoxes.fountainColumn ?? courtBoxes.fountainBasin ?? []);
+  const ray = new THREE.Raycaster();
+  const skip = new Set(['diverter', 'canopy', 'bigLeaf', 'stem', 'lantern', 'pillarCore', 'fountainHalo']);
+  for (const t of [fountain, ...(primSpots.pillar ?? []).map(spot)]) {
+    const dir = new THREE.Vector2(t.x - dv.x, t.z - dv.z).normalize();
+    const x = dv.x + dir.x * 230, z = dv.z + dir.y * 230;
+    ray.set(new THREE.Vector3(x, dv.y + 400, z), new THREE.Vector3(0, -1, 0));
+    const hit = ray.intersectObjects(courtMeshes, false).find(h => !skip.has(h.object.userData.part));
+    if (hit) addProp('SM_ArtDiverterMark', place(x, hit.point.y + 0.5, z, Math.atan2(dir.x, dir.y)));
+  }
+  // The ground pattern centres on the wood court's big lawn.
+  const lawns = (courtBoxes.woodLawn ?? []).map(b => ({ b, s: b.getSize(new THREE.Vector3()) })).sort((p, q) => q.s.x * q.s.z - p.s.x * p.s.z);
+  if (lawns.length) {
+    const c = lawns[0].b.getCenter(new THREE.Vector3());
+    shared.uPatC.value.set(c.x, c.z, Math.max(lawns[0].s.x, lawns[0].s.z) / 2 * 0.95, 0);
+    leafFx.centre = new THREE.Vector3(c.x, lawns[0].b.max.y + 180, c.z);
+  }
+  leafFx.trees = (courtBoxes.treeLeaf ?? []).map(b => { const c = b.getCenter(new THREE.Vector3()); c.y = b.max.y - b.getSize(new THREE.Vector3()).y * 0.3; return c; });
+  scene.add(propRoot);
+  buildLeafFx();
+}
+
+// Falling leaves when a tree is touched in the right order, and leaves gathering at the end. The game's
+// AEchoLeafFx (EchoVisuals.cpp) plays the same motion.
+const leafFx = { mesh: null, items: [], trees: [], centre: new THREE.Vector3(), next: 0 };
+function buildLeafFx() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -6); s.quadraticCurveTo(5.5, 0, 0, 8); s.quadraticCurveTo(-5.5, 0, 0, -6);
+  const g = new THREE.ShapeGeometry(s, 6);
+  g.setAttribute('aGrad', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(0.5), 1));
+  leafFx.mesh = new THREE.InstancedMesh(g, G.fallenLeaf.mat, 400);
+  leafFx.mesh.count = 0;
+  leafFx.mesh.frustumCulled = false;
+  scene.add(leafFx.mesh);
+}
+let leafSeed = 7;
+const leafRnd = () => { leafSeed = (leafSeed * 1664525 + 1013904223) >>> 0; return leafSeed / 4294967296; };
+function leafTouch(tree) {
+  const c = leafFx.trees[tree];
+  if (!c) return;
+  for (let i = 0; i < 28; i++) {
+    const a = leafRnd() * Math.PI * 2, r = leafRnd() * 110;
+    leafFx.items.push({ kind: 'touch', age: 0, life: 2.4 + leafRnd() * 0.8, p: new THREE.Vector3(c.x + Math.cos(a) * r, c.y + (leafRnd() - 0.5) * 80, c.z + Math.sin(a) * r),
+      v: new THREE.Vector3(Math.cos(a) * 70, 90 + leafRnd() * 90, Math.sin(a) * 70), spin: new THREE.Vector3(leafRnd() * 6, leafRnd() * 6, leafRnd() * 6), phase: leafRnd() * 6 });
+  }
+}
+function leafGather() {
+  leafFx.trees.forEach((c, t) => {
+    for (let i = 0; i < 16; i++) {
+      const start = new THREE.Vector3(c.x + (leafRnd() - 0.5) * 160, c.y + (leafRnd() - 0.5) * 80, c.z + (leafRnd() - 0.5) * 160);
+      leafFx.items.push({ kind: 'gather', age: -(t * 0.08 + i * 0.03), life: 2.8, start, lift: 200 + leafRnd() * 200, turn: leafRnd() * Math.PI * 2, spin: new THREE.Vector3(leafRnd() * 5, leafRnd() * 5, leafRnd() * 5), p: start.clone() });
+    }
+  });
+}
+const leafQ = new THREE.Quaternion(), leafE = new THREE.Euler(), leafS = new THREE.Vector3(), leafM = new THREE.Matrix4();
+function stepLeaves(dt) {
+  if (!leafFx.mesh || !leafFx.items.length) { if (leafFx.mesh) leafFx.mesh.count = 0; return false; }
+  const end = leafFx.centre;
+  leafFx.items = leafFx.items.filter(it => (it.age += dt) < it.life);
+  leafFx.items.forEach((it, i) => {
+    let size = 1;
+    if (it.kind === 'touch') {
+      it.v.y -= 150 * dt;
+      it.v.multiplyScalar(1 - Math.min(dt * 1.4, 1));
+      it.p.addScaledVector(it.v, dt);
+      it.p.x += Math.sin(it.age * 3 + it.phase) * 30 * dt;
+      size = 1 - THREE.MathUtils.smoothstep(it.age / it.life, 0.7, 1);
+    } else if (it.age > 0) {
+      // Rise, swirl in towards the echo point, then fade into it.
+      const t = Math.min(it.age / (it.life * 0.85), 1), e = t * t * (3 - 2 * t);
+      const mid = it.start.clone().lerp(end, 0.4); mid.y = Math.max(it.start.y, end.y) + it.lift;
+      const a = it.start.clone().lerp(mid, e), b = mid.clone().lerp(end, e);
+      it.p.copy(a.lerp(b, e));
+      const swirl = (1 - e) * 120, ang = it.turn + it.age * 2.4;
+      it.p.x += Math.cos(ang) * swirl; it.p.z += Math.sin(ang) * swirl;
+      size = 1 - THREE.MathUtils.smoothstep(it.age / it.life, 0.8, 1);
+    } else size = 0;
+    leafE.set(it.spin.x * it.age, it.spin.y * it.age, it.spin.z * it.age);
+    leafM.compose(it.p, leafQ.setFromEuler(leafE), leafS.setScalar(Math.max(size, 0.001) * 1.6));
+    leafFx.mesh.setMatrixAt(i, leafM);
+  });
+  leafFx.mesh.count = leafFx.items.length;
+  leafFx.mesh.instanceMatrix.needsUpdate = true;
+  return true;
+}
+
+async function exportProps() {
+  for (const [name, parts] of Object.entries(props)) {
+    // The curtain is a unit tube here; UE fits it by its bounds, so any size works.
+    const data = exportProp(name, parts, name === 'SM_ArtCurtain' ? 100 : 1);
+    await fetch('/props/' + name + '.json', { method: 'POST', body: JSON.stringify(data) });
+  }
+  const parts = {};
+  for (const key of ['slotStone', 'pillarStone', 'diverterMark', 'tutorialStone', 'bridgeRail']) {
+    const g = G[key];
+    parts[key] = { name: g.name, area: g.area, restored: g.final.b, silent: g.final.a, rough: g.ov.rough, metal: g.ov.metal, emit: g.ov.emit, clay: g.clay, clayScale: g.clayScale, grain: g.grain, rim: g.rim };
+  }
+  // Placements in UE axes, for checking against the level after the import.
+  const spots = PROP_SPOTS.map(({ name, matrix }) => { const p = spot(matrix); return { name, at: [+p.x.toFixed(1), +p.z.toFixed(1), +p.y.toFixed(1)] }; });
+  const info = { parts, patternColor: '#' + shared.uPatColor.value.getHexString(), longBridge: { ...LONG_BRIDGE }, spots };
+  return (await fetch('/props/parts.json', { method: 'POST', body: JSON.stringify(info, null, 1) })).status;
 }
 
 // Optional plants, off by default: they are additions the models do not contain.
@@ -938,7 +1154,8 @@ function makeGrowth(g, kind, region) {
         uniform vec3 uA1, uA2, uB1, uB2, uShadowTint;
         uniform sampler2D uMask;
         uniform vec4 uMaskRect;
-        ${NOISE}`)
+        ${NOISE}
+        ${region.name === 'wood' ? PATTERN : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${kind === 'fur' ? /* glsl */`
         if (texture2D(uMask, (vEW.xz - uMaskRect.xy) / uMaskRect.zw).r < .5) discard;
@@ -957,10 +1174,11 @@ function makeGrowth(g, kind, region) {
         vec3 eBase = mix(mix(uA1, uA2, eT), mix(uB1, uB2, eT), uRestore) * mix(.72, 1.12, vEH);
         diffuseColor.rgb = eBase;`)
       .replace('#include <opaque_fragment>', `${TONE}
+        ${region.name === 'wood' ? 'outgoingLight += uPatColor * ePattern(vEW.xz) * 1.8 * (.4 + .6 * vEH);' : ''}
         #include <opaque_fragment>
         gl_FragColor.a = 0.;`);
   };
-  mat.customProgramCacheKey = () => 'echoGrowth' + kind;
+  mat.customProgramCacheKey = () => 'echoGrowth' + kind + (region.name === 'wood' ? 'P' : '');
   return mat;
 }
 
@@ -1248,7 +1466,8 @@ function stepEffects(dt) {
     const r = ripples[i];
     if (r) v.set(r.x, r.z, r.age, 1); else v.set(0, 0, 0, 0);
   });
-  return moving || ripples.length > 0;
+  const leaves = stepLeaves(dt);
+  return moving || ripples.length > 0 || leaves;
 }
 
 // ---------------------------------------------------------------- Cameras (level centimetres, Y up)
@@ -1270,6 +1489,10 @@ const CAMS = {
   '水面特写': { p: [4120, 430, -640], t: [4700, 150, -300], fov: 38, focus: 0.5 },
   '桥头植物': { p: [3480, 300, -330], t: [3850, 195, 120], fov: 34, focus: 0.5 },
   '蘑菇草丛': { p: [-180, 600, -4480], t: [-420, 465, -4790], fov: 34, focus: 0.5 },
+  '交付槽': { p: [330, 1010, 1420], t: [0, 860, 760], fov: 40, focus: 0.5 },
+  '拱桥': { p: [1500, 520, 5000], t: [0, 240, 4150], fov: 38, focus: 0.5 },
+  '风铃雕塑': { p: [-260, 330, 3720], t: [150, 230, 3300], fov: 40, focus: 0.5 },
+  '共鸣柱': { p: [4020, 640, 1700], t: [4681, 520, 1060], fov: 40, focus: 0.5 },
 };
 let camName = '全景';
 function setCam(name) {
@@ -1745,6 +1968,10 @@ $('copy').addEventListener('click', async () => {
 window.echoStyle = {
   cams: CAMS,
   frame: now => loop(now),
+  props: () => ({ spots: PROP_SPOTS.map(({ name, matrix }) => [name, ...spot(matrix).toArray().map(Math.round)]), trees: leafFx.trees.map(t => t.toArray().map(Math.round)), pattern: shared.uPatC.value.toArray().map(Math.round), flats: LONG_BRIDGE.flats }),
+  leaves: (kind, tree = 0) => (kind === 'gather' ? leafGather() : leafTouch(tree)),
+  step: dt => stepEffects(dt),
+  setPattern: v => { shared.uPattern.value = v; },
   state: () => ({ pointerTarget, pointer: shared.uPointer.value.toArray().map(Math.round), ripples: ripples.length, quality, water: G.water.u.uWaterMode.value, modes: Object.fromEntries(Object.entries(regions).map(([k, r]) => [k, r.mode])), palette: paletteName, style: styleName }),
   async shot(name, { state = 1, cam = '全景', veg, style, palette, gray = false, ground, water, time, rings, pointer } = {}) {
     $('restore').value = state; shared.uRestore.value = state;
@@ -1780,19 +2007,26 @@ window.echoStyle = {
       buildCourt(court.meshes, bytes.buffer);
     })));
     buildPrims(meta.prims);
+    placeProps(await fetch('data/models/qiao.obj', { cache: 'no-cache' }).then(r => r.text()));
     buildVegetation(meta.veg);
     initGround(meta);
     resize();
     setCam('全景');
     applyArtFinal();
-    for (const name of Object.keys(regions)) setGroundMode(name, 'fur');
-    setWaterMode(1);
-    setQuality(quality);
+    // The artist's choices, exported by name, map back to the modes.
+    const modeOf = text => Object.keys(GROUND_MODES).find(k => GROUND_MODES[k] === text) ?? 'fur';
+    for (const name of Object.keys(regions)) setGroundMode(name, modeOf(artParams.地面效果?.[name]));
+    setWaterMode(Object.keys(WATER_MODES).find(k => WATER_MODES[k] === artParams.水效果) ?? 1);
+    setQuality(artParams.画质 ?? quality);
     $('anim').checked = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (lowEnd) $('scatter').checked = false;
     applyScatter();
     setCam('全景');
     if (innerWidth >= 900) $('openPanel').click();
+    $('pattern').addEventListener('input', e => { shared.uPattern.value = +e.target.value; $('patternV').textContent = Math.round(e.target.value * 8) + '/8'; invalidate(); });
+    $('leafTouch').addEventListener('click', () => { leafTouch(leafFx.next++ % Math.max(leafFx.trees.length, 1)); repaint = true; });
+    $('leafGather').addEventListener('click', () => { leafGather(); repaint = true; });
+    if (new URLSearchParams(location.search).has('export')) window.echoExport = await exportProps();
     $('status').hidden = true;
     window.echoReady = true;
     requestAnimationFrame(loop);

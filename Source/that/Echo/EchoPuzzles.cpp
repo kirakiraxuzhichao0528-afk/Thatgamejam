@@ -14,11 +14,14 @@
 #include "GameFramework/Character.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetMaterialLibrary.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "NiagaraFunctionLibrary.h"
 #include "Sound/SoundBase.h"
 #include "UObject/ConstructorHelpers.h"
+#include "that.h"
 
 #if UE_BUILD_SHIPPING
 static const int32 EchoTreeNumbersDefault = 0;
@@ -196,6 +199,7 @@ void AEchoWindRegion::UpdateChimeSounds(float DeltaSeconds)
 		USoundBase* Sound = Garden ? Garden->GetSound(*FString::Printf(TEXT("Chime_%d"), Group + 1)) : nullptr;
 		if (Sound && Chimes.IsValidIndex(Group))
 		{
+			UE_LOG(Logthat, Log, TEXT("Echo sound: Chime_%d"), Group + 1);
 			UGameplayStatics::PlaySoundAtLocation(this, Sound, Chimes[Group].Pivot);
 		}
 	}
@@ -394,8 +398,57 @@ AEchoWoodRegion::AEchoWoodRegion()
 	bLockInputDuringHint = true;
 }
 
+/** Where a tree's leaves start: high in the crown of the meshes attached to the tree. */
+static FVector EchoCrownOf(const AActor* Tree)
+{
+	FBox Box(ForceInit);
+	TArray<AActor*> Parts;
+	Tree->GetAttachedActors(Parts, true, true);
+	Parts.Add(const_cast<AActor*>(Tree));
+	for (const AActor* Part : Parts)
+	{
+		TArray<UStaticMeshComponent*> Meshes;
+		Part->GetComponents(Meshes);
+		for (const UStaticMeshComponent* Mesh : Meshes)
+		{
+			if (Mesh->GetStaticMesh() && Mesh->IsVisible())
+			{
+				Box += Mesh->Bounds.GetBox();
+			}
+		}
+	}
+	if (!Box.IsValid)
+	{
+		return Tree->GetActorLocation() + FVector(0.0f, 0.0f, 400.0f);
+	}
+	return FVector(Box.GetCenter().X, Box.GetCenter().Y, Box.Max.Z - Box.GetSize().Z * 0.3f);
+}
+
 void AEchoWoodRegion::BeginPlay()
 {
+	// The pattern drawn by the art materials centres on the lawn; MPC_EchoArt carries the centre, radius and start angle.
+	FBox Lawn(ForceInit);
+	for (const AActor* Actor : GroundPatternActors)
+	{
+		TArray<UStaticMeshComponent*> Meshes;
+		if (Actor)
+		{
+			Actor->GetComponents(Meshes);
+		}
+		for (const UStaticMeshComponent* Mesh : Meshes)
+		{
+			Lawn += Mesh->Bounds.GetBox();
+		}
+	}
+	if (Lawn.IsValid)
+	{
+		if (UMaterialParameterCollection* Parameters = LoadObject<UMaterialParameterCollection>(nullptr, EchoAssets::ArtParameters, nullptr, LOAD_NoWarn))
+		{
+			const FVector Extent = Lawn.GetExtent();
+			UKismetMaterialLibrary::SetVectorParameterValue(this, Parameters, TEXT("WoodPattern"),
+				FLinearColor(Lawn.GetCenter().X, Lawn.GetCenter().Y, FMath::Max(Extent.X, Extent.Y) * 0.95f, 0.0f));
+		}
+	}
 	if (UMaterialInterface* Pattern = UEchoArtSettings::Get().GroundPattern)
 	{
 		for (const AActor* Actor : GroundPatternActors)
@@ -420,6 +473,10 @@ void AEchoWoodRegion::UpdatePattern(float Progress)
 	for (UMaterialInstanceDynamic* Material : PatternMaterials)
 	{
 		Material->SetScalarParameterValue(TEXT("Progress"), Progress);
+	}
+	if (UMaterialParameterCollection* Parameters = LoadObject<UMaterialParameterCollection>(nullptr, EchoAssets::ArtParameters, nullptr, LOAD_NoWarn))
+	{
+		UKismetMaterialLibrary::SetScalarParameterValue(this, Parameters, TEXT("WoodPatternProgress"), Progress);
 	}
 }
 
@@ -473,15 +530,32 @@ void AEchoWoodRegion::OnTreeTouched(AEchoTreeNode* Tree)
 		++InputIndex;
 		UpdatePattern(static_cast<float>(InputIndex) / Sequence.Num());
 		const UEchoArtSettings& Art = UEchoArtSettings::Get();
+		// An artist's Niagara effect wins; without one the built-in leaves play.
 		if (Art.TreeTouchEffect)
 		{
 			UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Art.TreeTouchEffect, Tree->GetActorLocation());
+		}
+		else
+		{
+			AEchoLeafFx::SpawnFall(GetWorld(), EchoCrownOf(Tree));
 		}
 		if (InputIndex == Sequence.Num())
 		{
 			if (Art.GatherEffect)
 			{
 				UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Art.GatherEffect, GetActorTransform().TransformPosition(EchoLocation));
+			}
+			else
+			{
+				TArray<FVector> Crowns;
+				for (const AEchoTreeNode* Each : Trees)
+				{
+					if (Each)
+					{
+						Crowns.Add(EchoCrownOf(Each));
+					}
+				}
+				AEchoLeafFx::SpawnGather(GetWorld(), Crowns, GetActorTransform().TransformPosition(EchoLocation) + FVector(0.0f, 0.0f, 120.0f));
 			}
 			CompletePuzzle();
 		}
@@ -797,7 +871,7 @@ void AEchoPillar::BeginPlay()
 	const UEchoArtSettings& Art = UEchoArtSettings::Get();
 	if (!Art.WaterCurtain.Material)
 	{
-		if (UMaterialInstanceDynamic* Water = EchoVisual::MakeGlow(this, nullptr, FLinearColor(0.45f, 0.75f, 0.9f), 0.5f, 0.16f))
+		if (UMaterialInstanceDynamic* Water = EchoVisual::MakeGlow(this, nullptr, Art.CurtainColor, 0.5f, 0.16f))
 		{
 			BarrierVisual->SetMaterial(0, Water);
 		}
@@ -891,13 +965,6 @@ void AEchoWaterRegion::BeginPlay()
 {
 	const UEchoArtSettings& Art = UEchoArtSettings::Get();
 	Flow->SetSegments(MakeWorldLines(FlowSegments), Art.FlowColor);
-	// Must come before the parent restores a saved colour; it also makes the water readable as water.
-	TArray<UMaterialInstanceDynamic*> Found;
-	EchoVisual::GetSurfaceMaterials(WaterActors, Found);
-	for (UMaterialInstanceDynamic* Material : Found)
-	{
-		Material->SetVectorParameterValue(TEXT("BaseColor"), Art.WaterSilentColor);
-	}
 	// The diverter follows wherever the pillars and the centre were placed.
 	if (Diverter && CentreTarget && LeftPillar && RightPillar)
 	{

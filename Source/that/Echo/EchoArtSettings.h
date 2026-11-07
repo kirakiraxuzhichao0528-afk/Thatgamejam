@@ -57,6 +57,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="1 钟楼", meta=(DisplayName="钟环"))
 	FEchoArtPart TowerRing;
 
+	/** One per voice in order: base, wind, wood, water. Empty keeps the ring's own material. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="1 钟楼", meta=(DisplayName="各声部钟环材质"))
+	TArray<TObjectPtr<UMaterialInterface>> RingMaterials;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="1 钟楼", meta=(DisplayName="风交付槽"))
 	FEchoArtPart SlotWind;
 
@@ -81,8 +85,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="2 镜水院", meta=(DisplayName="荷叶浮台颜色（未指定材质时）"))
 	FLinearColor LotusColor = FLinearColor(0.3f, 0.52f, 0.3f);
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="2 镜水院", meta=(DisplayName="未解谜时的水面颜色"))
-	FLinearColor WaterSilentColor = FLinearColor(0.16f, 0.27f, 0.34f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="2 镜水院", meta=(DisplayName="水幕颜色（未指定材质时）"))
+	FLinearColor CurtainColor = FLinearColor(0.45f, 0.75f, 0.9f);
 
 	// ---- Wood court art slots.
 	/** Applied to the central ground. Its scalar parameter Progress runs from 0 to 1 with the order. */
@@ -129,6 +133,13 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="5 特效", meta=(DisplayName="聆听波纹颜色"))
 	FLinearColor RippleColor = FLinearColor(0.45f, 0.72f, 0.82f);
+
+	/** Order: wind court petals, wood court leaves, water court fireflies, terrace pollen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="5 特效", meta=(DisplayName="飘落特效颜色"))
+	TArray<FLinearColor> DriftColors = {FLinearColor(1.0f, 0.5f, 0.6f), FLinearColor(1.0f, 0.75f, 0.35f), FLinearColor(1.0f, 0.85f, 0.45f), FLinearColor(1.0f, 0.97f, 0.9f)};
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="5 特效", meta=(DisplayName="飘落特效的模型"))
+	FEchoArtPart DriftBead;
 
 	// ---- Colours of machine states and voices.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="6 状态颜色", meta=(DisplayName="未激活"))

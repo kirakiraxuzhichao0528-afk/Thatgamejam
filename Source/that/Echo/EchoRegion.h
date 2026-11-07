@@ -10,7 +10,6 @@
 class AEchoCrystal;
 class AEchoRotaryDevice;
 class UBoxComponent;
-class UMaterialInstanceDynamic;
 
 /**
  * Shared flow of a puzzle region: first-entry text, listening, the state machine,
@@ -54,10 +53,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo", meta=(Units="cm"))
 	float ResetBelowZ = -500.0f;
 
-	/** Scene meshes that recover colour when the puzzle is solved. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo")
-	TArray<FEchoRestoreGroup> RestoreGroups;
-
+	/** How long the court takes to go from its silent colours to its restored ones. Each material holds both. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo", meta=(ClampMin="0.1", Units="s"))
 	float RestoreSeconds = 2.5f;
 
@@ -139,11 +135,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<AEchoCrystal> SpawnedEcho;
 
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UMaterialInstanceDynamic>> RestoreMaterials;
-
-	TArray<FLinearColor> RestoreFrom;
-	TArray<FLinearColor> RestoreTo;
 	float RestoreTime = -1.0f;
 	bool bHintPlaying = false;
 	float HintElapsed = 0.0f;

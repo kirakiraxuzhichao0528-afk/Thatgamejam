@@ -76,6 +76,95 @@ private:
 	FLinearColor DisplayedColor = FLinearColor::Black;
 };
 
+UENUM(BlueprintType)
+enum class EEchoDrift : uint8
+{
+	Petals,
+	Leaves,
+	Fireflies,
+	Pollen
+};
+
+/** Falling petals and leaves, wandering fireflies or rising pollen over one area. Only runs while the player is close. */
+UCLASS()
+class THAT_API AEchoDriftActor : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AEchoDriftActor();
+
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo")
+	EEchoDrift Kind = EEchoDrift::Petals;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo", meta=(ClampMin="1", ClampMax="2000"))
+	int32 Count = 240;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo", meta=(Units="cm"))
+	float Radius = 2000.0f;
+
+	/** How far the player can be from the edge before the effect stops updating. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo", meta=(Units="cm"))
+	float ActiveMargin = 2500.0f;
+
+private:
+	UPROPERTY(VisibleAnywhere, Category="Components")
+	TObjectPtr<UInstancedStaticMeshComponent> Beads;
+
+	struct FDriftItem
+	{
+		FVector Start = FVector::ZeroVector;
+		FVector4f Random = FVector4f(0.0f);
+	};
+	TArray<FDriftItem> Items;
+	TArray<FTransform> Transforms;
+};
+
+/**
+ * 落叶院 leaves: a burst falling from a tree's crown, or leaves from every crown swirling into one point.
+ * Plays when DA_EchoArt has no Niagara effect for the moment, and removes itself when done.
+ * The motion matches the leaf preview in Scripts/three/style_sample.html.
+ */
+UCLASS(NotPlaceable)
+class THAT_API AEchoLeafFx : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AEchoLeafFx();
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	static AEchoLeafFx* SpawnFall(UWorld* World, const FVector& Crown);
+	static AEchoLeafFx* SpawnGather(UWorld* World, const TArray<FVector>& Crowns, const FVector& Target);
+
+private:
+	void Start();
+
+	UPROPERTY(VisibleAnywhere, Category="Components")
+	TObjectPtr<UInstancedStaticMeshComponent> Leaves;
+
+	struct FLeaf
+	{
+		bool bGather = false;
+		float Age = 0.0f;
+		float Life = 2.4f;
+		float Phase = 0.0f;
+		float Lift = 0.0f;
+		float Turn = 0.0f;
+		FVector Position = FVector::ZeroVector;
+		FVector Velocity = FVector::ZeroVector;
+		FVector From = FVector::ZeroVector;
+		FVector Spin = FVector::ZeroVector;
+	};
+	TArray<FLeaf> Items;
+	TArray<FTransform> Transforms;
+	FVector Target = FVector::ZeroVector;
+};
+
 /** Beads of light travelling along world-space lines, used for the wind and water routes. Each line can be switched on and off. */
 UCLASS(ClassGroup=(Echo))
 class THAT_API UEchoFlowComponent : public UInstancedStaticMeshComponent

@@ -335,6 +335,7 @@ def fit_to_level(source, spots):
 
 # World-space surfaces of everything placed, for the ground and water maps. Foliage crowns are too high and too airy to block ground cover.
 SURFACES = []
+PORT = {}
 NOT_OBSTACLES = {"pineLeaf", "treeLeaf", "canopy", "curtain", "water", "pondBed", "bigLeaf", "woodHalo", "fountainHalo", "rope", "bowl", "bowlRim", "ring", "charm", "chrome", "gold", "crystal"}
 
 
@@ -388,6 +389,10 @@ def build(name, source, table, placement, extra_instances=None, fits=None, base_
                 if base_count is not None:
                     entry["baseCount"] = base_count
                 meshes.append(entry)
+                # For the UE port: which part each face of each placed model belongs to, in level coordinates.
+                for inst_index, M in enumerate(matrices[:len(instances)]):
+                    label = instances[inst_index]["label"] if not fits else f"{name}#{inst_index}"
+                    PORT.setdefault(f"{name}/{label}", []).append((part, (np.c_[P[used], np.ones(len(used))] @ (M @ placement))[:, :3].astype("<f4"), remap.copy(), grad.copy()))
                 if not fits and part not in {"pineLeaf", "treeLeaf", "canopy"}:
                     local = np.c_[P[used], np.ones(len(used))]
                     for M in matrices:
@@ -747,6 +752,31 @@ def scatter():
 
 
 SCATTER_GRASS, SCATTER_MUSHROOMS = scatter()
+
+
+def blade_list(total=50000):
+    """Grass blades for the areas the artist set to 草浪, at the sample's middle quality: x, y, height, yaw, width, tallness in UE axes."""
+    rng = np.random.default_rng(20261105)
+    open_area = sum(int((g["owner"] > 0).sum()) * g["cell"] ** 2 for g in GROUND)
+    out_lists = {}
+    for region in GROUND:
+        if region["name"] == "wind":
+            continue
+        for number, part in enumerate(region["parts"], 1):
+            cells = np.argwhere(region["owner"] == number)
+            count = int(round(total * len(cells) * region["cell"] ** 2 / open_area))
+            pick = cells[rng.integers(0, len(cells), count)]
+            x = region["x0"] + (pick[:, 1] + rng.random(count)) * region["cell"]
+            y = region["z0"] + (pick[:, 0] + rng.random(count)) * region["cell"]
+            z = region["height"][pick[:, 0], pick[:, 1]] - 1
+            out_lists[part] = np.c_[x, y, z, rng.random(count) * 360, 5 + rng.random(count) * 5, 0.7 + rng.random(count) * 0.7].astype("<f4")
+    return out_lists
+
+
+BLADES = blade_list()
+with open(os.path.join(out, "..", "..", "ue", "data", "ground_blades.json"), "w", encoding="utf-8") as fh:
+    json.dump({k: b64(v) for k, v in BLADES.items()}, fh)
+print("blades", {k: len(v) for k, v in BLADES.items()})
 share = os.path.join(out, "..", "..", "ue", "data", "ground_scatter.json")
 with open(share, "w", encoding="utf-8") as fh:
     json.dump({"grass": SCATTER_GRASS, "mushroom": SCATTER_MUSHROOMS}, fh, separators=(",", ":"))
@@ -770,6 +800,26 @@ result = {
                 "height": b64(g["height"]), "owner": b64(g["owner"])} for g in GROUND],
     "water": WATER_MAP,
 }
+# Working data for Scripts/ue/art_partition.py; regenerated, so it stays out of the repository.
+port_dir = os.path.join(out, "..", "..", "..", "Saved", "EchoArt")
+os.makedirs(port_dir, exist_ok=True)
+import pickle
+with open(os.path.join(port_dir, "sample_parts.pkl"), "wb") as fh:
+    pickle.dump(PORT, fh, protocol=4)
+sdf_bytes = base64.b64decode(WATER_MAP["field"])
+import struct as _struct
+import zlib
+rows = b"".join(b"\0" + sdf_bytes[i * WATER_MAP["size"]:(i + 1) * WATER_MAP["size"]] for i in range(WATER_MAP["size"]))
+
+
+def png_chunk(tag, data):
+    return _struct.pack(">I", len(data)) + tag + data + _struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff)
+
+
+with open(os.path.join(port_dir, "T_EchoWaterDistance.png"), "wb") as fh:
+    fh.write(b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", _struct.pack(">IIBBBBB", WATER_MAP["size"], WATER_MAP["size"], 8, 0, 0, 0, 0)) + png_chunk(b"IDAT", zlib.compress(rows, 9)) + png_chunk(b"IEND", b""))
+with open(os.path.join(out, "..", "..", "ue", "data", "water_map.json"), "w", encoding="utf-8") as fh:
+    json.dump({k: WATER_MAP[k] for k in ("x0", "z0", "span", "y")}, fh)
 with open(f"{out}/garden.json", "w", encoding="utf-8") as fh:
     json.dump(result, fh, separators=(",", ":"), ensure_ascii=False)
 parts = {}

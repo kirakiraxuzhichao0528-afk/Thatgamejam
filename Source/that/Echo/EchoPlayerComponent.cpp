@@ -13,7 +13,10 @@
 #include "Echo/EchoHudWidget.h"
 #include "Echo/EchoInteractables.h"
 #include "Echo/EchoRegion.h"
+#include "Echo/EchoShell.h"
+#include "Echo/EchoUIStyle.h"
 #include "Echo/EchoVisuals.h"
+#include "thatCharacter.h"
 #include "EngineUtils.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
@@ -26,7 +29,9 @@
 #include "InputAction.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
+#include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "TimerManager.h"
 
 static const float HazardGraceSeconds = 0.35f;
@@ -86,7 +91,15 @@ void UEchoPlayerComponent::BeginPlay()
 	}
 	CarriedHandle = Garden->OnCarriedChanged.AddUObject(this, &UEchoPlayerComponent::OnCarriedChanged);
 	OnCarriedChanged(Garden->GetCarriedRegion());
-	Garden->FireEvent(EchoEvents::PlayerSpawned);
+	// The shell shows the main menu first and sends PlayerSpawned when play starts.
+	if (UEchoShellSubsystem* Shell = UEchoShellSubsystem::Get(this))
+	{
+		Shell->OnPlayerReady(this);
+	}
+	else
+	{
+		Garden->FireEvent(EchoEvents::PlayerSpawned);
+	}
 }
 
 void UEchoPlayerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -118,6 +131,10 @@ void UEchoPlayerComponent::SetupInput(UEnhancedInputComponent* Input)
 		InteractContext = NewObject<UInputMappingContext>(this, TEXT("IMC_EchoInteract"));
 		InteractContext->MapKey(InteractAction, EKeys::E);
 		InteractContext->MapKey(InteractAction, EKeys::Gamepad_FaceButton_Right);
+		PauseAction = NewObject<UInputAction>(this, TEXT("IA_EchoPause"));
+		PauseAction->ValueType = EInputActionValueType::Boolean;
+		InteractContext->MapKey(PauseAction, EKeys::Escape);
+		InteractContext->MapKey(PauseAction, EKeys::Gamepad_Special_Right);
 	}
 
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(Controller->GetLocalPlayer()))
@@ -126,6 +143,173 @@ void UEchoPlayerComponent::SetupInput(UEnhancedInputComponent* Input)
 	}
 	Input->BindAction(InteractAction, ETriggerEvent::Started, this, &UEchoPlayerComponent::OnInteractStarted);
 	Input->BindAction(InteractAction, ETriggerEvent::Completed, this, &UEchoPlayerComponent::OnInteractCompleted);
+	Input->BindAction(PauseAction, ETriggerEvent::Started, this, &UEchoPlayerComponent::OnPausePressed);
+}
+
+void UEchoPlayerComponent::OnPausePressed()
+{
+	if (UEchoShellSubsystem* Shell = UEchoShellSubsystem::Get(this))
+	{
+		Shell->TogglePause();
+	}
+}
+
+TArray<FKey> UEchoPlayerComponent::GetActionKeys(EEchoInputAction Action, bool bGamepad) const
+{
+	TArray<const UInputAction*> Actions;
+	const AthatCharacter* Character = Cast<AthatCharacter>(GetOwner());
+	switch (Action)
+	{
+	case EEchoInputAction::Move:
+		Actions.Add(Character ? Character->GetMoveAction() : nullptr);
+		break;
+	case EEchoInputAction::Look:
+		Actions.Add(Character ? Character->GetLookAction() : nullptr);
+		Actions.Add(Character ? Character->GetMouseLookAction() : nullptr);
+		break;
+	case EEchoInputAction::Jump:
+		Actions.Add(Character ? Character->GetJumpAction() : nullptr);
+		break;
+	case EEchoInputAction::Interact:
+		Actions.Add(InteractAction);
+		break;
+	case EEchoInputAction::Pause:
+		Actions.Add(PauseAction);
+		break;
+	}
+
+	TArray<FKey> Keys;
+	const APawn* Pawn = Cast<APawn>(GetOwner());
+	const APlayerController* Controller = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	const UEnhancedInputLocalPlayerSubsystem* Subsystem = Controller ? ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(Controller->GetLocalPlayer()) : nullptr;
+	if (!Subsystem)
+	{
+		return Keys;
+	}
+	for (const UInputAction* Each : Actions)
+	{
+		if (!Each)
+		{
+			continue;
+		}
+		for (const FKey& Key : Subsystem->QueryKeysMappedToAction(Each))
+		{
+			if (Key.IsGamepadKey() == bGamepad)
+			{
+				Keys.AddUnique(Key);
+			}
+		}
+	}
+	return Keys;
+}
+
+void UEchoPlayerComponent::StartBasics()
+{
+	const UEchoGardenSubsystem* Garden = UEchoGardenSubsystem::Get(this);
+	if (!Garden || Garden->AreBasicsDone() || BasicsStep != 0)
+	{
+		return;
+	}
+	BasicsStep = 1;
+	// Leave the opening line a moment to itself before the first hint.
+	BasicsWait = 1.5f;
+	BasicsShown = 0.0f;
+	BasicsAmount = 0.0f;
+	BasicsLastLocation = GetOwner()->GetActorLocation();
+	if (const APawn* Pawn = Cast<APawn>(GetOwner()))
+	{
+		BasicsLastRotation = Pawn->GetControlRotation();
+	}
+}
+
+void UEchoPlayerComponent::UpdateBasics(float DeltaTime)
+{
+	if (BasicsStep < 1 || BasicsStep > 3)
+	{
+		return;
+	}
+	if (BasicsWait > 0.0f)
+	{
+		BasicsWait -= DeltaTime;
+		BasicsLastLocation = GetOwner()->GetActorLocation();
+		if (const APawn* Pawn = Cast<APawn>(GetOwner()))
+		{
+			BasicsLastRotation = Pawn->GetControlRotation();
+		}
+		return;
+	}
+	BasicsShown += DeltaTime;
+	const ACharacter* Character = GetCharacter();
+	if (!Character)
+	{
+		return;
+	}
+	bool bDone = false;
+	if (BasicsStep == 1)
+	{
+		// Three metres of walking.
+		const FVector Location = Character->GetActorLocation();
+		BasicsAmount += FVector::Dist2D(Location, BasicsLastLocation);
+		BasicsLastLocation = Location;
+		bDone = BasicsAmount >= 300.0f;
+	}
+	else if (BasicsStep == 2)
+	{
+		// A quarter turn of the camera, either axis.
+		const FRotator Rotation = Character->GetControlRotation();
+		BasicsAmount += FMath::Abs(FRotator::NormalizeAxis(Rotation.Yaw - BasicsLastRotation.Yaw)) + FMath::Abs(FRotator::NormalizeAxis(Rotation.Pitch - BasicsLastRotation.Pitch));
+		BasicsLastRotation = Rotation;
+		bDone = BasicsAmount >= 90.0f;
+	}
+	else
+	{
+		bDone = Character->GetCharacterMovement()->IsFalling() && Character->GetVelocity().Z > 100.0f;
+	}
+	// Each hint stays at least a second, so a player already moving still sees it.
+	if (bDone && BasicsShown >= 1.0f)
+	{
+		++BasicsStep;
+		BasicsWait = 0.6f;
+		BasicsShown = 0.0f;
+		BasicsAmount = 0.0f;
+		if (BasicsStep > 3)
+		{
+			if (UEchoGardenSubsystem* Garden = UEchoGardenSubsystem::Get(this))
+			{
+				Garden->SetBasicsDone();
+			}
+		}
+	}
+}
+
+void UEchoPlayerComponent::UpdatePrompt(float DeltaTime)
+{
+	PressedTime = FMath::Max(PressedTime - DeltaTime, 0.0f);
+	if (!Hud)
+	{
+		return;
+	}
+	const UEchoGardenSubsystem* Garden = UEchoGardenSubsystem::Get(this);
+	const UEchoShellSubsystem* Shell = UEchoShellSubsystem::Get(this);
+	const bool bGamepad = Shell && Shell->IsUsingGamepad();
+	FEchoPromptView View;
+	if (const AEchoInteractable* Target = Focus.Get())
+	{
+		// The nearest thing to use always wins over the opening hints.
+		View.Keys = GetActionKeys(EEchoInputAction::Interact, bGamepad);
+		View.Icon = EchoUI::PromptGlyph(Target->GetPromptKey());
+		View.bHold = Target->HoldSeconds > 0.0f;
+		View.bPressed = bHolding || PressedTime > 0.0f;
+		View.Verb = Garden ? Garden->GetText(Target->GetPromptKey()) : FText::GetEmpty();
+	}
+	else if (BasicsStep >= 1 && BasicsStep <= 3 && BasicsWait <= 0.0f && Garden)
+	{
+		static const EEchoInputAction Actions[] = {EEchoInputAction::Move, EEchoInputAction::Look, EEchoInputAction::Jump};
+		static const TCHAR* const Verbs[] = {TEXT("UI_TUTORIAL_MOVE"), TEXT("UI_TUTORIAL_LOOK"), TEXT("UI_TUTORIAL_JUMP")};
+		View.Keys = GetActionKeys(Actions[BasicsStep - 1], bGamepad);
+		View.Verb = Garden->GetText(Verbs[BasicsStep - 1]);
+	}
+	Hud->SetPrompt(View);
 }
 
 void UEchoPlayerComponent::AddNearby(AEchoInteractable* Interactable)
@@ -151,6 +335,7 @@ void UEchoPlayerComponent::OnInteractStarted()
 	{
 		return;
 	}
+	PressedTime = 0.15f;
 	if (Target->HoldSeconds > 0.0f)
 	{
 		bHolding = true;
@@ -178,6 +363,13 @@ void UEchoPlayerComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	UpdateCarriedOrb();
 	UpdateGuide(DeltaTime);
 	UpdateRipple(DeltaTime);
+	if (UMaterialParameterCollection* Parameters = LoadObject<UMaterialParameterCollection>(nullptr, EchoAssets::ArtParameters, nullptr, LOAD_NoWarn))
+	{
+		// Grass leans away from the player.
+		UKismetMaterialLibrary::SetVectorParameterValue(this, Parameters, TEXT("PlayerPosition"), FLinearColor(GetOwner()->GetActorLocation()));
+	}
+	UpdateBasics(DeltaTime);
+	UpdatePrompt(DeltaTime);
 	if (Hud)
 	{
 		Hud->UpdateLines(DeltaTime);
@@ -205,6 +397,22 @@ void UEchoPlayerComponent::UpdateFocus()
 			BestDistance = Distance;
 		}
 	}
+
+	// Another echo within reach while one is already carried: say why it cannot be taken, once per approach.
+	UEchoGardenSubsystem* Garden = UEchoGardenSubsystem::Get(this);
+	bool bBlockedEcho = false;
+	if (Garden && Garden->IsCarrying())
+	{
+		for (const TWeakObjectPtr<AEchoInteractable>& Each : Nearby)
+		{
+			bBlockedEcho |= Each.IsValid() && Each->IsA<AEchoCrystal>();
+		}
+	}
+	if (bBlockedEcho && !bNearBlockedEcho)
+	{
+		Garden->Say(EEchoLine::Toast, TEXT("TOAST_CARRY_FULL"), 4.0f);
+	}
+	bNearBlockedEcho = bBlockedEcho;
 	if (Focus != Best)
 	{
 		if (AEchoInteractable* Previous = Focus.Get())
@@ -217,12 +425,6 @@ void UEchoPlayerComponent::UpdateFocus()
 		}
 		Focus = Best;
 		bHolding = false;
-	}
-
-	if (Hud)
-	{
-		const UEchoGardenSubsystem* Garden = UEchoGardenSubsystem::Get(this);
-		Hud->SetPrompt(Best && Garden ? Garden->GetText(Best->GetPromptKey()) : FText::GetEmpty());
 	}
 }
 

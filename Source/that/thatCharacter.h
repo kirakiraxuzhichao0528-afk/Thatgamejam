@@ -97,5 +97,11 @@ public:
 
 	/** Returns FollowCamera subobject **/
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
+
+	/** Input actions, so prompts and the controls page can show whatever keys are mapped to them. */
+	const UInputAction* GetMoveAction() const { return MoveAction; }
+	const UInputAction* GetLookAction() const { return LookAction; }
+	const UInputAction* GetMouseLookAction() const { return MouseLookAction; }
+	const UInputAction* GetJumpAction() const { return JumpAction; }
 };
 

@@ -1,0 +1,1996 @@
+{
+ "parts": {
+  "ground": {
+   "name": "草地",
+   "area": "风铃院",
+   "restored": [
+    "#a8e6d4",
+    "#f4fff8"
+   ],
+   "silent": [
+    "#b8c0bd",
+    "#e7efeb"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 7,
+   "clayScale": 90,
+   "grain": 0.55,
+   "rim": 0.25
+  },
+  "path": {
+   "name": "花径",
+   "area": "风铃院",
+   "restored": [
+    "#fffbf5",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#fbfaf9",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.35,
+   "rim": 0.2
+  },
+  "stone": {
+   "name": "路边石",
+   "area": "风铃院",
+   "restored": [
+    "#fffafb",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#f7eeef",
+    "#fdfcf3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 40,
+   "grain": 0.1,
+   "rim": 0.5
+  },
+  "rock": {
+   "name": "入口岩座",
+   "area": "风铃院",
+   "restored": [
+    "#7c7285",
+    "#b2a7bc"
+   ],
+   "silent": [
+    "#7a797c",
+    "#a19fa2"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 10,
+   "clayScale": 120,
+   "grain": 0.15,
+   "rim": 0.3
+  },
+  "pineLeaf": {
+   "name": "松树·针叶",
+   "area": "风铃院",
+   "restored": [
+    "#326671",
+    "#9edddd"
+   ],
+   "silent": [
+    "#63696a",
+    "#b2baba"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 45,
+   "grain": 0.1,
+   "rim": 0.7
+  },
+  "pineTrunk": {
+   "name": "松树·树干",
+   "area": "风铃院",
+   "restored": [
+    "#9e8c7a",
+    "#e2cfbc"
+   ],
+   "silent": [
+    "#8d8b88",
+    "#bdbab8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 30,
+   "grain": 0.15,
+   "rim": 0.3
+  },
+  "pineRoot": {
+   "name": "松树·根部",
+   "area": "风铃院",
+   "restored": [
+    "#5a9687",
+    "#91cfbe"
+   ],
+   "silent": [
+    "#818886",
+    "#a8b0ad"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 6,
+   "clayScale": 50,
+   "grain": 0.2,
+   "rim": 0.2
+  },
+  "pedestalTop": {
+   "name": "风车底座·顶面",
+   "area": "风铃院",
+   "restored": [
+    "#fffaff",
+    "#fffaff"
+   ],
+   "silent": [
+    "#f5f2f9",
+    "#fdfbff"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.08,
+   "rim": 0.5
+  },
+  "pedestalSide": {
+   "name": "风车底座·侧面",
+   "area": "风铃院",
+   "restored": [
+    "#af95c7",
+    "#f6eeff"
+   ],
+   "silent": [
+    "#9a979d",
+    "#d3cfd6"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 4,
+   "clayScale": 60,
+   "grain": 0.08,
+   "rim": 0.5
+  },
+  "hub": {
+   "name": "风车轴",
+   "area": "风铃院",
+   "restored": [
+    "#fff9f7",
+    "#fffbf7"
+   ],
+   "silent": [
+    "#ded5d1",
+    "#fffbf9"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1.5,
+   "clayScale": 30,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "bladeHead": {
+   "name": "风车叶·外圈",
+   "area": "风铃院",
+   "restored": [
+    "#fef0f1",
+    "#fffafb"
+   ],
+   "silent": [
+    "#d8d0d0",
+    "#fffafb"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 35,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "bladeArm": {
+   "name": "风车叶·连杆",
+   "area": "风铃院",
+   "restored": [
+    "#ca9298",
+    "#fde0e2"
+   ],
+   "silent": [
+    "#9f9798",
+    "#d0c8c8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 35,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "discCentre": {
+   "name": "风车圆盘·中心",
+   "area": "风铃院",
+   "restored": [
+    "#fffdeb",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#fdfcf3",
+    "#e4e4dc"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 25,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "discRing": {
+   "name": "风车圆盘·外环",
+   "area": "风铃院",
+   "restored": [
+    "#f4feff",
+    "#a9d9f1"
+   ],
+   "silent": [
+    "#f3fafd",
+    "#b4babd"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2.5,
+   "clayScale": 30,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "rope": {
+   "name": "吊绳",
+   "area": "风铃院",
+   "restored": [
+    "#fffbf5",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#fcfcfa",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 0.5,
+   "clayScale": 12,
+   "grain": 0,
+   "rim": 0.3
+  },
+  "gatePillar": {
+   "name": "拱门·立柱",
+   "area": "风铃院",
+   "restored": [
+    "#fffbf5",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#d8d8d6",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.08,
+   "rim": 0.5
+  },
+  "gateBeam": {
+   "name": "拱门·顶梁",
+   "area": "风铃院",
+   "restored": [
+    "#fffbf5",
+    "#fffafb"
+   ],
+   "silent": [
+    "#fcfcfa",
+    "#fffbfb"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.08,
+   "rim": 0.5
+  },
+  "gateCubeFrame": {
+   "name": "拱门饰块·外框",
+   "area": "风铃院",
+   "restored": [
+    "#d1b6eb",
+    "#a9d9f1"
+   ],
+   "silent": [
+    "#b2aeb5",
+    "#b4babd"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 40,
+   "grain": 0.05,
+   "rim": 0.6
+  },
+  "gateCubeCentre": {
+   "name": "拱门饰块·中心",
+   "area": "风铃院",
+   "restored": [
+    "#fffdeb",
+    "#fffafb"
+   ],
+   "silent": [
+    "#fefcf4",
+    "#eae1e2"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 40,
+   "grain": 0.05,
+   "rim": 0.6
+  },
+  "gateFoot": {
+   "name": "拱门基座",
+   "area": "风铃院",
+   "restored": [
+    "#8e75a5",
+    "#c6abde"
+   ],
+   "silent": [
+    "#837f86",
+    "#aaa6ad"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 40,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "lamp": {
+   "name": "路灯柱",
+   "area": "风铃院",
+   "restored": [
+    "#f4feff",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#dde4e8",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 25,
+   "grain": 0.05,
+   "rim": 0.4
+  },
+  "gold": {
+   "name": "金色点缀",
+   "area": "风铃院",
+   "restored": [
+    "#9aa2cd",
+    "#cfd5fe"
+   ],
+   "silent": [
+    "#999aa0",
+    "#bdbec4"
+   ],
+   "rough": 0.26,
+   "metal": 0.95,
+   "emit": 2.4,
+   "clay": 0.6,
+   "clayScale": 18,
+   "grain": 0,
+   "rim": 0
+  },
+  "crystal": {
+   "name": "钟内菱形",
+   "area": "风铃院",
+   "restored": [
+    "#fcfcfc",
+    "#fcfcfc"
+   ],
+   "silent": [
+    "#fcfcfc",
+    "#fcfcfc"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 6,
+   "clay": 0,
+   "clayScale": 40,
+   "grain": 0,
+   "rim": 0
+  },
+  "bowl": {
+   "name": "风铃钟身",
+   "area": "风铃院",
+   "restored": [
+    "#efb3b9",
+    "#fffafb"
+   ],
+   "silent": [
+    "#b7afb0",
+    "#f3eaea"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 30,
+   "grain": 0.05,
+   "rim": 0.8
+  },
+  "bowlRim": {
+   "name": "风铃钟口",
+   "area": "风铃院",
+   "restored": [
+    "#e7cffe",
+    "#d79da2"
+   ],
+   "silent": [
+    "#c2bec6",
+    "#a79fa0"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 30,
+   "grain": 0.05,
+   "rim": 0.8
+  },
+  "ring": {
+   "name": "风铃顶盘",
+   "area": "风铃院",
+   "restored": [
+    "#f4feff",
+    "#f4feff"
+   ],
+   "silent": [
+    "#e5edf0",
+    "#f8fdff"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1.5,
+   "clayScale": 18,
+   "grain": 0,
+   "rim": 0.5
+  },
+  "chrome": {
+   "name": "铬色点缀",
+   "area": "风铃院",
+   "restored": [
+    "#fafcfd",
+    "#fafcfd"
+   ],
+   "silent": [
+    "#fbfcfc",
+    "#fbfcfc"
+   ],
+   "rough": 0.14,
+   "metal": 1,
+   "emit": 0,
+   "clay": 0,
+   "clayScale": 18,
+   "grain": 0,
+   "rim": 0
+  },
+  "charm": {
+   "name": "风铃窗框",
+   "area": "风铃院",
+   "restored": [
+    "#fffdeb",
+    "#fffafb"
+   ],
+   "silent": [
+    "#fbfaf1",
+    "#f7eeef"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1,
+   "clayScale": 16,
+   "grain": 0,
+   "rim": 0.7
+  },
+  "vegPill": {
+   "name": "试加·胶囊树",
+   "area": "风铃院",
+   "restored": [
+    "#487b86",
+    "#afefee"
+   ],
+   "silent": [
+    "#717779",
+    "#bec6c6"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 40,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "vegBush": {
+   "name": "试加·圆灌木",
+   "area": "风铃院",
+   "restored": [
+    "#e0feec",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#ced6d1",
+    "#f2f1e8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 4,
+   "clayScale": 32,
+   "grain": 0.05,
+   "rim": 0.8
+  },
+  "vegSmall": {
+   "name": "试加·小草团",
+   "area": "风铃院",
+   "restored": [
+    "#91cfbd",
+    "#f4fff8"
+   ],
+   "silent": [
+    "#a8b0ad",
+    "#f1f8f3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 16,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "woodLawn": {
+   "name": "草坪",
+   "area": "落叶院",
+   "restored": [
+    "#94cbcc",
+    "#f2fffc"
+   ],
+   "silent": [
+    "#a8afaf",
+    "#d2dad7"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 7,
+   "clayScale": 90,
+   "grain": 0.55,
+   "rim": 0.25
+  },
+  "woodMound": {
+   "name": "外圈草丘",
+   "area": "落叶院",
+   "restored": [
+    "#70ac9c",
+    "#f1fff7"
+   ],
+   "silent": [
+    "#909895",
+    "#d2dad5"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 6,
+   "clayScale": 90,
+   "grain": 0.55,
+   "rim": 0.25
+  },
+  "woodPath": {
+   "name": "放射石径",
+   "area": "落叶院",
+   "restored": [
+    "#fffbf5",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#fbfaf9",
+    "#fdfcf3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.3,
+   "rim": 0.2
+  },
+  "woodCliff": {
+   "name": "四角台基",
+   "area": "落叶院",
+   "restored": [
+    "#6a9fab",
+    "#8c9da7"
+   ],
+   "silent": [
+    "#8a9192",
+    "#919395"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "woodRamp": {
+   "name": "坡道岩块",
+   "area": "落叶院",
+   "restored": [
+    "#917e8e",
+    "#59a3b3"
+   ],
+   "silent": [
+    "#858385",
+    "#899294"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "woodStandTop": {
+   "name": "树台·顶面",
+   "area": "落叶院",
+   "restored": [
+    "#9396b3",
+    "#86a5a4"
+   ],
+   "silent": [
+    "#919296",
+    "#929796"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.08,
+   "rim": 0.5
+  },
+  "woodStandSide": {
+   "name": "树台·侧面",
+   "area": "落叶院",
+   "restored": [
+    "#124e4b",
+    "#42908b"
+   ],
+   "silent": [
+    "#4e5755",
+    "#7a8382"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 4,
+   "clayScale": 60,
+   "grain": 0.08,
+   "rim": 0.5
+  },
+  "woodCentre": {
+   "name": "中央圆台",
+   "area": "落叶院",
+   "restored": [
+    "#fffbf5",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#e9e9e8",
+    "#fdfcf3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "woodColumn": {
+   "name": "中央立柱",
+   "area": "落叶院",
+   "restored": [
+    "#b4e4fc",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#bcc2c5",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 30,
+   "grain": 0.05,
+   "rim": 0.5
+  },
+  "woodCrystal": {
+   "name": "中央菱形",
+   "area": "落叶院",
+   "restored": [
+    "#fcfcfc",
+    "#fcfcfc"
+   ],
+   "silent": [
+    "#fcfcfc",
+    "#fcfcfc"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 2.6,
+   "clay": 0,
+   "clayScale": 40,
+   "grain": 0,
+   "rim": 0
+  },
+  "woodBell": {
+   "name": "柱顶铃",
+   "area": "落叶院",
+   "restored": [
+    "#fde0e2",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#d0c7c8",
+    "#fdfcf3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 30,
+   "grain": 0.05,
+   "rim": 0.8
+  },
+  "woodHalo": {
+   "name": "悬浮圆环",
+   "area": "落叶院",
+   "restored": [
+    "#fffdeb",
+    "#fffafb"
+   ],
+   "silent": [
+    "#f2f1e8",
+    "#f3eaea"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 1,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "woodLampPost": {
+   "name": "灯柱",
+   "area": "落叶院",
+   "restored": [
+    "#c588a2",
+    "#d6e9ec"
+   ],
+   "silent": [
+    "#9b9296",
+    "#c5c7c8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 25,
+   "grain": 0.05,
+   "rim": 0.4
+  },
+  "woodLampCap": {
+   "name": "灯帽",
+   "area": "落叶院",
+   "restored": [
+    "#fec9f6",
+    "#7fafd7"
+   ],
+   "silent": [
+    "#c7bfc6",
+    "#989ea4"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0.4,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "fallenLeaf": {
+   "name": "落叶",
+   "area": "落叶院",
+   "restored": [
+    "#572924",
+    "#566025"
+   ],
+   "silent": [
+    "#504948",
+    "#64665f"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 0.5,
+   "clayScale": 12,
+   "grain": 0,
+   "rim": 0.2
+  },
+  "treeLeaf": {
+   "name": "八棵树·枝干",
+   "area": "落叶院",
+   "restored": [
+    "#7b7561",
+    "#d2a291"
+   ],
+   "silent": [
+    "#797876",
+    "#a7a09d"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 35,
+   "grain": 0.1,
+   "rim": 0.7
+  },
+  "treeTrunk": {
+   "name": "八棵树·树干",
+   "area": "落叶院",
+   "restored": [
+    "#493331",
+    "#886e6b"
+   ],
+   "silent": [
+    "#4f4b4b",
+    "#7b7777"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 30,
+   "grain": 0.15,
+   "rim": 0.3
+  },
+  "treeRoot": {
+   "name": "八棵树·根部",
+   "area": "落叶院",
+   "restored": [
+    "#5a9687",
+    "#91cfbe"
+   ],
+   "silent": [
+    "#818886",
+    "#a8b0ad"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 6,
+   "clayScale": 50,
+   "grain": 0.2,
+   "rim": 0.2
+  },
+  "propMushroomCap": {
+   "name": "蘑菇·菌盖",
+   "area": "落叶院",
+   "restored": [
+    "#fde0e2",
+    "#fffafb"
+   ],
+   "silent": [
+    "#d0c7c8",
+    "#fffbfb"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1,
+   "clayScale": 14,
+   "grain": 0,
+   "rim": 0.7
+  },
+  "propMushroomStem": {
+   "name": "蘑菇·菌柄",
+   "area": "落叶院",
+   "restored": [
+    "#fffbf5",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#f2f2f0",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 0.6,
+   "clayScale": 10,
+   "grain": 0,
+   "rim": 0.4
+  },
+  "propMushroomBase": {
+   "name": "蘑菇·底片",
+   "area": "落叶院",
+   "restored": [
+    "#beebfd",
+    "#f2ffff"
+   ],
+   "silent": [
+    "#c0c7ca",
+    "#eaf3f5"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 0.5,
+   "clayScale": 14,
+   "grain": 0.3,
+   "rim": 0
+  },
+  "propGrass": {
+   "name": "草丛",
+   "area": "落叶院",
+   "restored": [
+    "#bffeed",
+    "#f4fff8"
+   ],
+   "silent": [
+    "#c8d0ce",
+    "#f7fefa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 0.5,
+   "clayScale": 10,
+   "grain": 0,
+   "rim": 0.5
+  },
+  "water": {
+   "name": "水面",
+   "area": "镜水院",
+   "restored": [
+    "#124156",
+    "#719fb6"
+   ],
+   "silent": [
+    "#4a4f52",
+    "#8c9295"
+   ],
+   "rough": 0.05,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2.5,
+   "clayScale": 130,
+   "grain": 0,
+   "rim": 0.5
+  },
+  "pondBed": {
+   "name": "池底",
+   "area": "镜水院",
+   "restored": [
+    "#1c525d",
+    "#3d707c"
+   ],
+   "silent": [
+    "#535a5c",
+    "#6a7072"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1,
+   "clayScale": 60,
+   "grain": 0,
+   "rim": 0
+  },
+  "pondRim": {
+   "name": "池岸",
+   "area": "镜水院",
+   "restored": [
+    "#adccb4",
+    "#fed9d6"
+   ],
+   "silent": [
+    "#adb1ae",
+    "#cac4c4"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "landing": {
+   "name": "桥头平台（占位）",
+   "area": "镜水院",
+   "restored": [
+    "#f5f0e6",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#d0cfce",
+    "#fbfaf9"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "entryRamp": {
+   "name": "入口栈桥",
+   "area": "镜水院",
+   "restored": [
+    "#d0ccc3",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#b7b7b5",
+    "#e0e1df"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "boardwalk": {
+   "name": "两岸栈桥",
+   "area": "镜水院",
+   "restored": [
+    "#fff4ea",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#d6d4d0",
+    "#e9e9e8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 40,
+   "grain": 0.2,
+   "rim": 0.3
+  },
+  "boardPost": {
+   "name": "栈桥桥墩",
+   "area": "镜水院",
+   "restored": [
+    "#887766",
+    "#cab8a5"
+   ],
+   "silent": [
+    "#7e7c79",
+    "#adaaa8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1,
+   "clayScale": 25,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "islandStep": {
+   "name": "中央岛·台阶",
+   "area": "镜水院",
+   "restored": [
+    "#89b0dd",
+    "#bff5e5"
+   ],
+   "silent": [
+    "#9ba1a7",
+    "#c4cbc9"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "islandTop": {
+   "name": "中央岛·顶面",
+   "area": "镜水院",
+   "restored": [
+    "#7e8782",
+    "#68b5a0"
+   ],
+   "silent": [
+    "#838483",
+    "#939c99"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "diverter": {
+   "name": "分流机关",
+   "area": "镜水院",
+   "restored": [
+    "#868a99",
+    "#8f9f9d"
+   ],
+   "silent": [
+    "#9d9f97",
+    "#afa7a6"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 1.65,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "plantRoundCrown": {
+   "name": "圆树·树冠",
+   "area": "镜水院",
+   "restored": [
+    "#77b4b3",
+    "#f4fff8"
+   ],
+   "silent": [
+    "#969e9e",
+    "#f7fef9"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 18,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "plantRoundTrunk": {
+   "name": "圆树·树干",
+   "area": "镜水院",
+   "restored": [
+    "#9e8c7a",
+    "#dcc9b6"
+   ],
+   "silent": [
+    "#8d8b88",
+    "#b9b6b4"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1,
+   "clayScale": 14,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "plantPineLeaf": {
+   "name": "小松树·针叶",
+   "area": "镜水院",
+   "restored": [
+    "#3d717c",
+    "#9edddd"
+   ],
+   "silent": [
+    "#6a7072",
+    "#b2baba"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 16,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "plantPineTrunk": {
+   "name": "小松树·树干",
+   "area": "镜水院",
+   "restored": [
+    "#9e8c7a",
+    "#dcc9b6"
+   ],
+   "silent": [
+    "#8d8b88",
+    "#b9b6b4"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1,
+   "clayScale": 14,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "lotus": {
+   "name": "荷叶（路和浮台）",
+   "area": "镜水院",
+   "restored": [
+    "#739889",
+    "#7da8a3"
+   ],
+   "silent": [
+    "#878c8a",
+    "#929796"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 40,
+   "grain": 0.05,
+   "rim": 0.6
+  },
+  "bigLeaf": {
+   "name": "高处大叶",
+   "area": "镜水院",
+   "restored": [
+    "#306e6d",
+    "#c4f8db"
+   ],
+   "silent": [
+    "#656d6c",
+    "#c6ccc8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "stem": {
+   "name": "茎",
+   "area": "镜水院",
+   "restored": [
+    "#65a191",
+    "#9cdbca"
+   ],
+   "silent": [
+    "#89908e",
+    "#b0b8b5"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 0.6,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.3
+  },
+  "lantern": {
+   "name": "小灯",
+   "area": "镜水院",
+   "restored": [
+    "#fffdeb",
+    "#fffafb"
+   ],
+   "silent": [
+    "#fdfcf3",
+    "#eae1e2"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0.5,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "bankBoard": {
+   "name": "岸边花瓣板",
+   "area": "镜水院",
+   "restored": [
+    "#487fc7",
+    "#22817f"
+   ],
+   "silent": [
+    "#797f89",
+    "#6b7978"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 40,
+   "grain": 0.05,
+   "rim": 0.5
+  },
+  "bankIsle": {
+   "name": "两岸岛",
+   "area": "镜水院",
+   "restored": [
+    "#0d315d",
+    "#5e83b5"
+   ],
+   "silent": [
+    "#42474d",
+    "#7c8289"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "pillarCore": {
+   "name": "岛心柱",
+   "area": "镜水院",
+   "restored": [
+    "#134156",
+    "#78756c"
+   ],
+   "silent": [
+    "#4a4f52",
+    "#797877"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "pillar": {
+   "name": "共鸣柱（占位）",
+   "area": "镜水院",
+   "restored": [
+    "#cdedfd",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#c4cace",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0.2,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "curtain": {
+   "name": "水幕（占位）",
+   "area": "镜水院",
+   "restored": [
+    "#f4feff",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#f8fdff",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0.3,
+   "clay": 0,
+   "clayScale": 40,
+   "grain": 0,
+   "rim": 1.2
+  },
+  "fountainBasin": {
+   "name": "喷泉·水盆",
+   "area": "镜水院",
+   "restored": [
+    "#dbcfcd",
+    "#b9f0df"
+   ],
+   "silent": [
+    "#bcbaba",
+    "#c0c7c5"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.05,
+   "rim": 0.5
+  },
+  "fountainColumn": {
+   "name": "喷泉·立柱",
+   "area": "镜水院",
+   "restored": [
+    "#fffbf5",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#f2f2f0",
+    "#fdfcf3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 40,
+   "grain": 0.05,
+   "rim": 0.5
+  },
+  "fountainHalo": {
+   "name": "喷泉·圆环",
+   "area": "镜水院",
+   "restored": [
+    "#fffdeb",
+    "#fffafb"
+   ],
+   "silent": [
+    "#f2f1e8",
+    "#fbf2f3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 2.15,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "canopy": {
+   "name": "高处穹顶",
+   "area": "镜水院",
+   "restored": [
+    "#619e9d",
+    "#f4feff"
+   ],
+   "silent": [
+    "#878f8e",
+    "#f8fdff"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 4,
+   "clayScale": 120,
+   "grain": 0.05,
+   "rim": 0.7
+  },
+  "towerBase": {
+   "name": "塔基",
+   "area": "钟楼",
+   "restored": [
+    "#5aa69e",
+    "#c6bec6"
+   ],
+   "silent": [
+    "#8a9391",
+    "#afaeaf"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "towerBody": {
+   "name": "塔身",
+   "area": "钟楼",
+   "restored": [
+    "#fffbf8",
+    "#fffbf8"
+   ],
+   "silent": [
+    "#e9e9e8",
+    "#fdfbfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "towerTrim": {
+   "name": "塔身细节",
+   "area": "钟楼",
+   "restored": [
+    "#f5f0e6",
+    "#fffafb"
+   ],
+   "silent": [
+    "#d0cfce",
+    "#f3eaea"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 50,
+   "grain": 0.08,
+   "rim": 0.5
+  },
+  "towerGear": {
+   "name": "齿环",
+   "area": "钟楼",
+   "restored": [
+    "#fffdeb",
+    "#fffcee"
+   ],
+   "silent": [
+    "#eae9e0",
+    "#efeee6"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.7
+  },
+  "towerTop": {
+   "name": "塔顶",
+   "area": "钟楼",
+   "restored": [
+    "#cdedfd",
+    "#fffbf5"
+   ],
+   "silent": [
+    "#c4cace",
+    "#fcfcfa"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.05,
+   "rim": 0.6
+  },
+  "ringBase": {
+   "name": "钟环·基础声部",
+   "area": "钟楼",
+   "restored": [
+    "#fffbf5",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#fcfcfa",
+    "#fdfcf3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0.5,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "ringWind": {
+   "name": "钟环·风",
+   "area": "钟楼",
+   "restored": [
+    "#fffdeb",
+    "#fffafb"
+   ],
+   "silent": [
+    "#f2f1e8",
+    "#fffbfb"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 2.3,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "ringWood": {
+   "name": "钟环·木",
+   "area": "钟楼",
+   "restored": [
+    "#f4fff8",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#dbe2de",
+    "#fdfcf4"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 2.8,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "ringWater": {
+   "name": "钟环·水",
+   "area": "钟楼",
+   "restored": [
+    "#f8fdff",
+    "#fffaff"
+   ],
+   "silent": [
+    "#d5dcdf",
+    "#e3e1e8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0.6,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "slotWind": {
+   "name": "交付槽·风（占位）",
+   "area": "钟楼",
+   "restored": [
+    "#fbf1af",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#d0cfc6",
+    "#fdfcf4"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "slotWood": {
+   "name": "交付槽·木（占位）",
+   "area": "钟楼",
+   "restored": [
+    "#a8dabc",
+    "#f4fff8"
+   ],
+   "silent": [
+    "#b2b8b4",
+    "#e3ebe7"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "slotWater": {
+   "name": "交付槽·水（占位）",
+   "area": "钟楼",
+   "restored": [
+    "#9dcce4",
+    "#f4feff"
+   ],
+   "silent": [
+    "#acb2b5",
+    "#dde4e8"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "hubTop": {
+   "name": "中央台地·顶面",
+   "area": "道路和长桥",
+   "restored": [
+    "#f8fcff",
+    "#bcdafe"
+   ],
+   "silent": [
+    "#d2d9dd",
+    "#babec4"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 7,
+   "clayScale": 90,
+   "grain": 0.55,
+   "rim": 0.25
+  },
+  "hubSide": {
+   "name": "中央台地·山体",
+   "area": "道路和长桥",
+   "restored": [
+    "#63b0b5",
+    "#d3c9cf"
+   ],
+   "silent": [
+    "#919a9b",
+    "#b8b6b7"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 10,
+   "clayScale": 160,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "road": {
+   "name": "外环和入院路",
+   "area": "道路和长桥",
+   "restored": [
+    "#fffbf7",
+    "#f4f0e6"
+   ],
+   "silent": [
+    "#f8f6f3",
+    "#d0cfce"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.3,
+   "rim": 0.2
+  },
+  "rampRoad": {
+   "name": "上台路",
+   "area": "道路和长桥",
+   "restored": [
+    "#fffbf7",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#fefbf9",
+    "#eae9e0"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.3,
+   "rim": 0.2
+  },
+  "roadNode": {
+   "name": "道路节点",
+   "area": "道路和长桥",
+   "restored": [
+    "#fffbf6",
+    "#d0ccc3"
+   ],
+   "silent": [
+    "#dedcda",
+    "#b7b7b5"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "bridge": {
+   "name": "长桥",
+   "area": "道路和长桥",
+   "restored": [
+    "#fffbf7",
+    "#fffafb"
+   ],
+   "silent": [
+    "#fefbf8",
+    "#f3eaea"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 3,
+   "clayScale": 60,
+   "grain": 0.3,
+   "rim": 0.2
+  },
+  "arch": {
+   "name": "桥上拱门·立柱",
+   "area": "道路和长桥",
+   "restored": [
+    "#aebaac",
+    "#f6fff5"
+   ],
+   "silent": [
+    "#a5a7a5",
+    "#d6d9d6"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "archTop": {
+   "name": "桥上拱门·顶梁",
+   "area": "道路和长桥",
+   "restored": [
+    "#fef0f1",
+    "#fffdeb"
+   ],
+   "silent": [
+    "#d8d0d0",
+    "#fdfcf3"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "tutorial": {
+   "name": "第一次聆听标记",
+   "area": "道路和长桥",
+   "restored": [
+    "#fcfcfc",
+    "#fcfcfc"
+   ],
+   "silent": [
+    "#fcfcfc",
+    "#fcfcfc"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 6,
+   "clay": 0,
+   "clayScale": 40,
+   "grain": 0,
+   "rim": 0
+  },
+  "mist": {
+   "name": "雾海",
+   "area": "道路和长桥",
+   "restored": [
+    "#64889a",
+    "#8d8a82"
+   ],
+   "silent": [
+    "#7e8385",
+    "#888786"
+   ],
+   "rough": 1,
+   "metal": 0,
+   "emit": 0.7,
+   "clay": 0,
+   "clayScale": 40,
+   "grain": 0,
+   "rim": 0
+  }
+ },
+ "palette": {
+  "bark": "#b79a86",
+  "grass": "#a8e0b0",
+  "grass2": "#7cc8a8",
+  "deep": "#2f7f86",
+  "deep2": "#5fb3a8",
+  "light": "#fff6ea",
+  "warm": "#ffb3c7",
+  "cool": "#8fd8ef",
+  "violet": "#b9a3ea",
+  "sun": "#ffe08a",
+  "metal": "#f0cf83",
+  "sky": [
+   "#a8d3df",
+   "#d4e9e4",
+   "#f8efdc"
+  ]
+ },
+ "sliders": {
+  "lift": 0.02,
+  "chroma": 1,
+  "spread": 1,
+  "hueShift": 0,
+  "gradK": 0.88,
+  "gradHue": 1,
+  "shadowMix": 0.9,
+  "grassH": 20,
+  "furDensity": 1.05,
+  "windK": 2.3,
+  "pushR": 410,
+  "clay": 0.55,
+  "grain": 0.6,
+  "rim": 0,
+  "outline": 0.62,
+  "paper": 0.64,
+  "wobble": 0.13,
+  "bloom": 0.15,
+  "fog": 0.36,
+  "sunEl": 50,
+  "sunAz": 269,
+  "sun": 2.95,
+  "env": 0.75,
+  "aoAmt": 1.4,
+  "dof": 1.35,
+  "expo": 1.05,
+  "植被": true,
+  "镜水院高处模型": true
+ },
+ "ground": {
+  "wind": "花甸",
+  "wood": "草浪",
+  "hub": "草浪"
+ },
+ "water": "卡通涟漪"
+}

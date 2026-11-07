@@ -12,6 +12,7 @@
 #include "InputActionValue.h"
 #include "that.h"
 #include "Echo/EchoPlayerComponent.h"
+#include "Echo/EchoShell.h"
 
 AthatCharacter::AthatCharacter()
 {
@@ -120,9 +121,13 @@ void AthatCharacter::DoLook(float Yaw, float Pitch)
 {
 	if (GetController() != nullptr)
 	{
+		// Camera sensitivity from the settings page scales mouse and stick alike.
+		const UEchoShellSubsystem* Shell = UEchoShellSubsystem::Get(this);
+		const float Sensitivity = Shell ? Shell->GetCameraSensitivity() : 1.0f;
+
 		// add yaw and pitch input to controller
-		AddControllerYawInput(Yaw);
-		AddControllerPitchInput(Pitch);
+		AddControllerYawInput(Yaw * Sensitivity);
+		AddControllerPitchInput(Pitch * Sensitivity);
 	}
 }
 

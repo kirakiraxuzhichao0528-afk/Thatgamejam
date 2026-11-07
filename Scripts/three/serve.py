@@ -1,4 +1,4 @@
-"""Local server for the style sample: serves this folder and saves captured stills to shots/."""
+"""Local server for the style sample: serves this folder, saves captured stills to shots/ and exported props to data/props/."""
 import http.server
 import os
 import re
@@ -27,12 +27,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        match = re.fullmatch(r"/shots/([\w.-]+\.png)", self.path)
+        # Stills go to shots/; props exported with ?export go to data/props/ for Scripts/ue/art_props.py.
+        match = re.fullmatch(r"/(shots)/([\w.-]+\.png)", self.path) or re.fullmatch(r"/(props)/([\w.-]+\.json)", self.path)
         if not match:
             self.send_error(404)
             return
+        folder = os.path.join(ROOT, "shots") if match.group(1) == "shots" else os.path.join(ROOT, "data", "props")
+        os.makedirs(folder, exist_ok=True)
         data = self.rfile.read(int(self.headers["Content-Length"]))
-        with open(os.path.join(ROOT, "shots", match.group(1)), "wb") as fh:
+        with open(os.path.join(folder, match.group(2)), "wb") as fh:
             fh.write(data)
         self.send_response(200)
         self.end_headers()

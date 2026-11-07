@@ -1,0 +1,73 @@
+﻿---,Zh,En,Type,Context
+PROLOGUE_SUBTITLE_01,这里的风已经睡去很久。直到一把沉默的琴，叩响空雾的门。,The wind here has long been asleep—until a silent violin knocked upon the gates of mist.,Subtitle / 开场字幕,开场镜头，旅人行至长桥中央琴弦泛音时在屏幕中央浮现
+PROLOGUE_WHISPER_01,……请听，遗失在角落里的第一个呼唤。,"...Listen closely: the very first call, forsaken in the corner.",Whisper / 聆听画外音,长桥尽头风铃雕塑前，玩家初次按下聆听键时微弱淡入
+WIND_EPITAPH_01,别把风关在金色的笼里，它原本，只想在长空中穿行。,Cage not the wind in gold; it only ever wished to wander the open sky.,Epitaph / 入场界碑,初次踏入风铃院台阶，地表微光浮现后消散
+WIND_WHISPER_01,风停在断裂的地方；顺着叶片的方向，引它回家。,The breeze halts where the path is severed; follow the vanes to guide it home.,Whisper / 聆听提示,玩家在风铃院使用聆听能力时淡显于屏幕底部
+WIND_ECHO_NAME,风之残响·息之核,Echo of Wind: Core of Breath,Item Name / 残响名称,四段气流连通后出口处生成的残响名称
+WIND_ECHO_DESC,一段不再窒息的呼吸。它记得风在云端滑翔的声音。,A breath no longer suffocated. It remembers the sound of gliding through high clouds.,Item Desc / 残响描述,乐师放飞光鸟、触碰拾取残响时的 Tooltip 浮窗描述
+WIND_TOWER_INSCRIPTION,息之律——长风拂过枯枝，第一声呼唤已回到穹顶。,Rhythm of Breath: A gale grazes barren boughs; the first call returns to the dome.,Tower / 钟楼题铭,第一声部残响投入钟楼第一层，钟环旋转点亮时的石刻字幕
+WOOD_EPITAPH_01,追逐节拍的人走得太急，却将同行的步调，遗落在落叶之下。,"Those who chase the meter rush too fast, leaving their companions' steps buried beneath fallen leaves.",Epitaph / 入场界碑,初次踏入落叶院环形石庭时地表浮现
+WOOD_WHISPER_01,步履不必匆忙。树木年轮记住的歌一步一步的展开。,Haste is unneeded. The song remembered by the tree rings unfolds one step at a time.,Whisper / 聆听提示,中央聆听台八树按序发光演示时伴随的画外低语
+WOOD_TOAST_RESET,节奏乱了……不妨回中央重新倾听。,The rhythm has faltered... Return to the center and listen once more.,System Toast / 重置提示,树木踩错顺序、荧光全部熄灭重置时的屏幕弱提示
+WOOD_ECHO_NAME,木之残响·律之根,Echo of Wood: Root of Meter,Item Name / 残响名称,八树正确敲击后中央圆台破土生成的残响名称
+WOOD_ECHO_DESC,一段充满耐心的脚步声。只要步调相通，再远的旅途也不会走散。,"Footsteps imbued with patience. So long as the strides align, no journey can tear them apart.",Item Desc / 残响描述,两少年乐师并肩击掌残影显现、拾取残响时的描述
+WOOD_TOWER_INSCRIPTION,律之音——大地重新记起了节奏，等待每一个迷途的脚步。,"Voice of Cadence: The earth recalls its pulse, awaiting every wandering step.",Tower / 钟楼题铭,第二声部残响投入钟楼第二层、齿轮咬合点亮时的石刻字幕
+WATER_EPITAPH_01,水面将世界分成两半；一岸在渴求对准，一岸在害怕相照。,"The water cleaves the world in two; one shore longs to align, the other fears reflection.",Epitaph / 入场界碑,初次踏上镜水院入口栈桥时水面微光倒影字
+WATER_WHISPER_01,分流的水终会重逢。让左岸的低语，拥抱右岸的呼唤。,Parted streams shall meet again. Let the left bank's murmur embrace the right bank's call.,Whisper / 聆听提示,在中央分流轮盘前使用聆听时两岸音弧浮现伴随的低语
+WATER_PILLAR_LEFT,左岸记起了它的守候。,The left bank remembers its vigil.,Interaction / 机关反馈,引水抬升左侧浮台、成功激活左岸共鸣柱时的字幕
+WATER_PILLAR_RIGHT,右岸给出了它的回应。,The right bank offers its reply.,Interaction / 机关反馈,引水抬升右侧浮台、成功激活右岸共鸣柱时的字幕
+WATER_ECHO_NAME,水之残响·澜之弦,Echo of Water: Chord of Ripples,Item Name / 残响名称,两岸激活并调回中央汇流后池心浮台升起的残响名称
+WATER_ECHO_DESC,一段融解隔阂的和弦。像流水接纳一切波澜，它包容所有的不完美。,"A chord that melts estrangement. Just as running water welcomes every ripple, it embraces all imperfections.",Item Desc / 残响描述,双人乐师隔岸相拥光影显现、拾取残响时的描述
+WATER_TOWER_INSCRIPTION,澜之和——两岸的水脉重聚于心，从此孤单的音符不再流浪。,Harmony of Ripples: The currents reunite at heart; solitary notes wander no more.,Tower / 钟楼题铭,第三声部残响投入钟楼顶层、全境活水喷涌时的石刻字幕
+FINALE_STAIRS_OPEN,去吧，把最后的缺席，填在回响的中心。,"Go forth, and place the final absence at the heart of the echo.",World Guide / 空间引导,三声部集齐、音阶天梯向钟楼极顶重组铺展时的浮空微光
+FINALE_PLAY_PROMPT,取下小提琴 · 演奏,Draw Violin · Play,HUD Action / 核心操作,塔顶信标下方的长按交互动词，“长按”和按键由界面画出
+FINALE_EPILOGUE_01,曾以为世间所有的乐章，都容不下一丝微颤的音差。,I once believed that every melody under heaven could brook not the slightest waver.,Epilogue / 结尾字幕 1,合奏结束淡出、通关第一段总结诗
+FINALE_EPILOGUE_02,直到今天，风接纳了盲目，林木包容了迟疑，静水倒映出创伤。,"Until today: the wind embraced blindness, the woods forgave hesitation, and tranquil waters mirrored every wound.",Epilogue / 结尾字幕 2,通关第二段总结诗
+FINALE_EPILOGUE_03,原来最动人的回响，不是完美无瑕的独奏，,"True resonance, it turns out, is never an immaculate solo,",Epilogue / 结尾字幕 3,通关第三段总结诗
+FINALE_EPILOGUE_04,而是我们在破碎里，依然选择彼此相和。,"but that amid fractured remnants, we still choose to harmonize with one another.",Epilogue / 结尾字幕 4,通关第四段总结诗
+FINALE_TITLE_CARD,——《回响园》,— Echo Garden —,Game Title / 游戏落款,落幕终局游戏 Logo 标题卡
+UI_HINT_LISTEN,聆听,Listen,HUD Action / 交互提示,靠近可聆听节点时的动词，按键由界面按当前设备画出
+UI_HINT_COLLECT,拾取残响,Collect Echo,HUD Action / 交互提示,靠近悬浮残响结晶时的动词，按键由界面画出
+UI_HINT_DEPOSIT,奉纳残响,Deposit Echo,HUD Action / 交互提示,携带残响靠近钟楼交付插槽时的动词，按键由界面画出
+TOAST_NOT_LISTEN,机关静默无言，先闭上眼倾听吧。,The mechanism rests in silence. Close your eyes and listen first.,System Toast / 状态弱提示,未先执行聆听直接操作未激活机关时的提示
+UI_HINT_USE,操作,Use,HUD Action / 交互提示,转动机关、激活共鸣柱时的动词，按键由界面画出
+UI_HINT_HOLD,长按,Hold,HUD Action / 交互提示,需要长按的交互，显示在按键和动词之间
+TOAST_CARRY_FULL,手里已有一份残响，先把它送回钟楼吧。,You already carry an echo. Bring it back to the bell tower first.,System Toast / 状态弱提示,携带残响时靠近另一份残响
+WIND_NAME,风铃院,Wind Court,Region Name / 区域名牌,首次进入风铃院时顶部名牌
+WOOD_NAME,落叶院,Leaf Court,Region Name / 区域名牌,首次进入落叶院时顶部名牌
+WATER_NAME,镜水院,Mirror Water Court,Region Name / 区域名牌,首次进入镜水院时顶部名牌
+UI_TUTORIAL_MOVE,移动,Move,Tutorial / 开场教学,开场第一条教学提示
+UI_TUTORIAL_LOOK,转动镜头,Look Around,Tutorial / 开场教学,开场第二条教学提示
+UI_TUTORIAL_JUMP,跳跃,Jump,Tutorial / 开场教学,开场第三条教学提示
+UI_GAME_TITLE,回响园,Echo Garden,Menu / 菜单,主菜单字标
+UI_MENU_NEW,新游戏,New Game,Menu / 菜单,主菜单按钮
+UI_MENU_CONTINUE,继续,Continue,Menu / 菜单,主菜单按钮，有存档时显示
+UI_MENU_SETTINGS,设置,Settings,Menu / 菜单,主菜单与暂停菜单按钮
+UI_MENU_QUIT,退出,Quit,Menu / 菜单,主菜单、暂停菜单、鸣谢页按钮
+UI_PAUSE_HEADING,暂停,Paused,Menu / 菜单,暂停菜单标题
+UI_PAUSE_RESUME,继续,Resume,Menu / 菜单,暂停菜单按钮
+UI_PAUSE_HELP,操作说明,Controls,Menu / 菜单,暂停菜单按钮
+UI_PAUSE_TITLE,回主菜单,Main Menu,Menu / 菜单,暂停菜单与鸣谢页按钮
+UI_BACK,返回,Back,Menu / 菜单,设置页、操作说明页按钮
+UI_SET_LANGUAGE,语言,Language,Settings / 设置,设置项
+UI_SET_MASTER,总音量,Master Volume,Settings / 设置,设置项
+UI_SET_MUSIC,音乐,Music,Settings / 设置,设置项
+UI_SET_SFX,音效,Sound Effects,Settings / 设置,设置项
+UI_SET_CAMERA,镜头灵敏度,Camera Sensitivity,Settings / 设置,设置项
+UI_CONFIRM_NEW_GAME,开始新游戏会清除当前进度。,Starting a new game clears your current progress.,Menu / 确认框,有存档时点新游戏
+UI_CONFIRM_YES,确定,Confirm,Menu / 确认框,确认框按钮
+UI_CONFIRM_NO,取消,Cancel,Menu / 确认框,确认框按钮
+UI_HELP_KEYBOARD,键盘与鼠标,Keyboard & Mouse,Menu / 操作说明,操作说明列标题
+UI_HELP_GAMEPAD,手柄,Gamepad,Menu / 操作说明,操作说明列标题
+UI_HELP_MOVE,移动,Move,Menu / 操作说明,操作说明行
+UI_HELP_LOOK,镜头,Camera,Menu / 操作说明,操作说明行
+UI_HELP_JUMP,跳跃,Jump,Menu / 操作说明,操作说明行
+UI_HELP_INTERACT,聆听与互动,Listen & Interact,Menu / 操作说明,操作说明行
+UI_HELP_PAUSE,暂停,Pause,Menu / 操作说明,操作说明行
+UI_KEY_SPACE,空格,Space,Key Name / 键名,键帽文字
+UI_KEY_MOUSE,鼠标,Mouse,Key Name / 键名,键帽文字
+UI_KEY_LSTICK,左摇杆,L Stick,Key Name / 键名,键帽文字
+UI_KEY_RSTICK,右摇杆,R Stick,Key Name / 键名,键帽文字
+UI_KEY_START,开始键,Start,Key Name / 键名,手柄开始键（Xbox 的菜单键、PlayStation 的选项键）
+CREDITS_HEADING,鸣谢,Credits,Credits / 鸣谢,结局之后的鸣谢页标题
+CREDITS_BODY,That Game Jam 02 参赛作品\n\n制作名单待补\n\n字体 Noto Sans SC（SIL Open Font License 1.1）,A That Game Jam 02 entry\n\nTeam list to come\n\nTypeface Noto Sans SC (SIL Open Font License 1.1),Credits / 鸣谢,鸣谢正文，\n 表示换行；团队名单待补

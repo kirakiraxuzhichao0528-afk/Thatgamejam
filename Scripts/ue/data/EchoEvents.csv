@@ -5,6 +5,9 @@ Tutorial_Done,FirstListenDone,,Center,,0,0,Sfx_Correct
 Enter_Wind,RegionEnter,Wind,Center,WIND_EPITAPH_01,6,0,
 Enter_Wood,RegionEnter,Wood,Center,WOOD_EPITAPH_01,6,0,
 Enter_Water,RegionEnter,Water,Center,WATER_EPITAPH_01,6,0,
+Plate_Wind,RegionEnter,Wind,Plate,WIND_NAME,4,0,
+Plate_Wood,RegionEnter,Wood,Plate,WOOD_NAME,4,0,
+Plate_Water,RegionEnter,Water,Plate,WATER_NAME,4,0,
 Listen_Wind,ListenStart,Wind,Bottom,WIND_WHISPER_01,5,0,Listen_Wind_Broken
 Listen_Wood,ListenStart,Wood,Bottom,WOOD_WHISPER_01,5,0,Listen_Wood_Broken
 Listen_Water,ListenStart,Water,Bottom,WATER_WHISPER_01,5,0,Listen_Water_Broken

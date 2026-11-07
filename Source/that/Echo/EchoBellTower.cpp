@@ -9,7 +9,9 @@
 #include "Echo/EchoArtSettings.h"
 #include "Echo/EchoGardenSubsystem.h"
 #include "Echo/EchoPlayerComponent.h"
+#include "Echo/EchoShell.h"
 #include "Echo/EchoVisuals.h"
+#include "Sound/SoundClass.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
@@ -19,6 +21,7 @@
 #include "Quartz/QuartzSubsystem.h"
 #include "Sound/SoundBase.h"
 #include "UObject/ConstructorHelpers.h"
+#include "that.h"
 
 static const int32 EchoRingCount = 4;
 // Smaller than the inner edge of the stairs, so the terrace never blocks the last steps from above.
@@ -251,6 +254,10 @@ void AEchoBellTower::ApplyArt()
 			Rings[Index]->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, EchoAssets::RingMesh));
 		}
 		UEchoArtSettings::Apply(Rings[Index], Art.TowerRing, false);
+		if (Art.RingMaterials.IsValidIndex(Index) && Art.RingMaterials[Index])
+		{
+			Rings[Index]->SetMaterial(0, Art.RingMaterials[Index]);
+		}
 		Rings[Index]->SetRelativeLocation(FVector(0.0f, 0.0f, Height));
 		Rings[Index]->SetRelativeScale3D(Art.TowerRing.Scale * (Radius / EchoRingMeshRadius));
 	}
@@ -312,6 +319,12 @@ void AEchoBellTower::StartMusic()
 		{
 			continue;
 		}
+		// The music slider drives this class, and the music plays on under the pause menu so the slider can be heard.
+		if (const UEchoShellSubsystem* Shell = UEchoShellSubsystem::Get(this))
+		{
+			Stem->SoundClassOverride = Shell->GetMusicClass();
+		}
+		Stem->bIsUISound = true;
 		// Silent stems keep playing, so a voice that opens later is already in time.
 		const float Volume = Voices[Index].bUnlocked ? 1.0f : 0.001f;
 		if (MusicClock)
@@ -413,6 +426,7 @@ void AEchoBellTower::LightRing(int32 VoiceIndex, bool bLit)
 
 void AEchoBellTower::SetVoiceAudible(int32 VoiceIndex, bool bAudible, float FadeSeconds)
 {
+	UE_LOG(Logthat, Log, TEXT("Echo stem: %d %d %.2f"), VoiceIndex, bAudible ? 1 : 0, FadeSeconds);
 	if (Stems.IsValidIndex(VoiceIndex) && Stems[VoiceIndex])
 	{
 		Stems[VoiceIndex]->AdjustVolume(FadeSeconds, bAudible ? 1.0f : 0.001f);

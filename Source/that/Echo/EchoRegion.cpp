@@ -9,10 +9,10 @@
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Sound/SoundBase.h"
-
-static const FName EchoBaseColorName(TEXT("BaseColor"));
+#include "that.h"
 
 AEchoRegion::AEchoRegion()
 {
@@ -63,6 +63,10 @@ void AEchoRegion::BeginPlay()
 			SpawnEcho();
 		}
 	}
+	else
+	{
+		ApplyRestore(0.0f);
+	}
 }
 
 void AEchoRegion::Tick(float DeltaSeconds)
@@ -90,6 +94,7 @@ void AEchoRegion::Tick(float DeltaSeconds)
 			{
 				if (USoundBase* Sound = Garden->GetSound(TEXT("Sfx_Hint")))
 				{
+					UE_LOG(Logthat, Log, TEXT("Echo sound: Sfx_Hint"));
 					UGameplayStatics::PlaySoundAtLocation(this, Sound, HintLocation);
 				}
 			}
@@ -229,22 +234,6 @@ void AEchoRegion::SpawnEcho()
 
 void AEchoRegion::StartRestore(bool bInstant)
 {
-	if (RestoreMaterials.Num() == 0)
-	{
-		for (const FEchoRestoreGroup& Group : RestoreGroups)
-		{
-			TArray<UMaterialInstanceDynamic*> Found;
-			EchoVisual::GetSurfaceMaterials(Group.Actors, Found);
-			for (UMaterialInstanceDynamic* Material : Found)
-			{
-				FLinearColor Start(0.55f, 0.55f, 0.55f);
-				Material->GetVectorParameterValue(FHashedMaterialParameterInfo(EchoBaseColorName), Start);
-				RestoreMaterials.Add(Material);
-				RestoreFrom.Add(Start);
-				RestoreTo.Add(Group.Color);
-			}
-		}
-	}
 	if (bInstant)
 	{
 		ApplyRestore(1.0f);
@@ -258,12 +247,9 @@ void AEchoRegion::StartRestore(bool bInstant)
 
 void AEchoRegion::ApplyRestore(float Alpha)
 {
-	for (int32 Index = 0; Index < RestoreMaterials.Num(); ++Index)
+	if (UMaterialParameterCollection* Parameters = LoadObject<UMaterialParameterCollection>(nullptr, EchoAssets::ArtParameters, nullptr, LOAD_NoWarn))
 	{
-		if (RestoreMaterials[Index])
-		{
-			RestoreMaterials[Index]->SetVectorParameterValue(EchoBaseColorName, FMath::Lerp(RestoreFrom[Index], RestoreTo[Index], Alpha));
-		}
+		UKismetMaterialLibrary::SetScalarParameterValue(this, Parameters, *FString::Printf(TEXT("Restore%s"), *RegionId.ToString()), Alpha);
 	}
 }
 

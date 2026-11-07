@@ -29,6 +29,10 @@ public:
 
 	UPROPERTY()
 	bool bFirstListenDone = false;
+
+	/** The opening move, look and jump hints have been completed. */
+	UPROPERTY()
+	bool bBasicsDone = false;
 };
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FEchoRegionChanged, FName /*RegionId*/, EEchoRegionState /*State*/);
@@ -75,6 +79,21 @@ public:
 
 	bool IsFirstListenDone() const { return bFirstListenDone; }
 	void SetFirstListenDone();
+
+	bool AreBasicsDone() const { return bBasicsDone; }
+	void SetBasicsDone();
+
+	/** True when anything has moved past the first state, so the main menu offers 继续. */
+	bool HasProgress() const;
+
+	/** New game: forgets every region, voice and carried echo and deletes the save. The level must be reloaded after. */
+	void ResetProgress();
+
+	/** True after the ending, when the save has already been deleted. */
+	bool IsEndingReached() const { return bEndingReached; }
+
+	/** Seconds from the event until its last table row has finished showing, so the credits can wait for the epilogue. */
+	float GetEventEndSeconds(FName Event) const;
 
 	/** Text in the current language; shows the key itself if the row is missing. */
 	FText GetText(FName Key) const;
@@ -129,6 +148,7 @@ private:
 
 	TWeakObjectPtr<UEchoHudWidget> Hud;
 	bool bFirstListenDone = false;
+	bool bBasicsDone = false;
 
 	/** After the ending the save is gone, so the next launch starts a new game. */
 	bool bEndingReached = false;

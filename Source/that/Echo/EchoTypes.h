@@ -37,7 +37,9 @@ enum class EEchoLine : uint8
 	Center,
 	Bottom,
 	Toast,
-	Title
+	Title,
+	/** Court name at the top of the screen, above any toast. */
+	Plate
 };
 
 /** One row of the 回响园 text table (Content/LEVEL/Echo/DT_EchoText). The row name is the text ID. */
@@ -76,19 +78,6 @@ struct FEchoActorGroup
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo")
 	TArray<TObjectPtr<AActor>> Actors;
-};
-
-/** Scene meshes that recover a colour when the region is solved. */
-USTRUCT(BlueprintType)
-struct FEchoRestoreGroup
-{
-	GENERATED_BODY()
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo")
-	TArray<TObjectPtr<AActor>> Actors;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Echo")
-	FLinearColor Color = FLinearColor::White;
 };
 
 /** One of the four synchronised voices. The base voice is always on; the others open when their echo is delivered. */
@@ -182,6 +171,8 @@ namespace EchoAssets
 	inline const TCHAR* const SurfaceMaterial = TEXT("/Game/LEVEL/Echo/Materials/M_EchoSurface.M_EchoSurface");
 	inline const TCHAR* const GlowMaterial = TEXT("/Game/LEVEL/Tower1/Materials/M_TowerParticle.M_TowerParticle");
 	inline const TCHAR* const TextTable = TEXT("/Game/LEVEL/Echo/DT_EchoText.DT_EchoText");
+	/** Restoration per court, the player's position and the grass wind, read by every art material. */
+	inline const TCHAR* const ArtParameters = TEXT("/Game/LEVEL/Echo/Art/MPC_EchoArt.MPC_EchoArt");
 	inline const TCHAR* const EventTable = TEXT("/Game/LEVEL/Echo/DT_EchoEvents.DT_EchoEvents");
 	inline const TCHAR* const AudioTable = TEXT("/Game/LEVEL/Echo/DT_EchoAudio.DT_EchoAudio");
 	inline const TCHAR* const TowerMesh = TEXT("/Game/LEVEL/Echo/Meshes/SM_BellTower.SM_BellTower");
@@ -189,4 +180,13 @@ namespace EchoAssets
 	inline const TCHAR* const Sphere = TEXT("/Engine/BasicShapes/Sphere.Sphere");
 	inline const TCHAR* const Cylinder = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
 	inline const TCHAR* const Cube = TEXT("/Engine/BasicShapes/Cube.Cube");
+
+	/** Final UI (样张 Version 3): one typeface, three soft washes, and the volume groups the settings page drives. */
+	inline const TCHAR* const UIFontFace = TEXT("/Game/LEVEL/Echo/UI/Fonts/FontFace_UI_NotoSansSC_Light.FontFace_UI_NotoSansSC_Light");
+	inline const TCHAR* const UIInkWash = TEXT("/Game/LEVEL/Echo/UI/Textures/T_UI_Common_InkWash_Default.T_UI_Common_InkWash_Default");
+	inline const TCHAR* const UIMenuWash = TEXT("/Game/LEVEL/Echo/UI/Textures/T_UI_Menu_Wash_Default.T_UI_Menu_Wash_Default");
+	inline const TCHAR* const UIHalo = TEXT("/Game/LEVEL/Echo/UI/Textures/T_UI_Common_Halo_Default.T_UI_Common_Halo_Default");
+	inline const TCHAR* const MusicClass = TEXT("/Game/LEVEL/Echo/Audio/Mix/SC_Echo_Music.SC_Echo_Music");
+	inline const TCHAR* const SfxClass = TEXT("/Game/LEVEL/Echo/Audio/Mix/SC_Echo_Sfx.SC_Echo_Sfx");
+	inline const TCHAR* const VolumeMix = TEXT("/Game/LEVEL/Echo/Audio/Mix/SMX_Echo_Volume.SMX_Echo_Volume");
 }

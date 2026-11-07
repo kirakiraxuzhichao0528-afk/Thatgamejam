@@ -1,0 +1,256 @@
+{
+ "parts": {
+  "slotStone": {
+   "name": "交付槽·石座",
+   "area": "钟楼",
+   "restored": [
+    "#d7cfc3",
+    "#ad96dc"
+   ],
+   "silent": [
+    "#bcbab9",
+    "#9d9aa4"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "pillarStone": {
+   "name": "共鸣柱·石身",
+   "area": "镜水院",
+   "restored": [
+    "#6fb8ce",
+    "#f1e9dd"
+   ],
+   "silent": [
+    "#9aa3a6",
+    "#cecdcb"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "diverterMark": {
+   "name": "分流刻痕",
+   "area": "镜水院",
+   "restored": [
+    "#f2d37d",
+    "#fec8d5"
+   ],
+   "silent": [
+    "#c2beb4",
+    "#c9bec0"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0.35,
+   "clay": 1.5,
+   "clayScale": 20,
+   "grain": 0,
+   "rim": 0.6
+  },
+  "tutorialStone": {
+   "name": "风铃雕塑·石身",
+   "area": "道路和长桥",
+   "restored": [
+    "#d1c8bd",
+    "#a790d5"
+   ],
+   "silent": [
+    "#b7b6b4",
+    "#99969f"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
+  },
+  "bridgeRail": {
+   "name": "长桥·栏杆",
+   "area": "道路和长桥",
+   "restored": [
+    "#d7b9a5",
+    "#e4dcd0"
+   ],
+   "silent": [
+    "#b3aeac",
+    "#c5c4c2"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 2,
+   "clayScale": 30,
+   "grain": 0.15,
+   "rim": 0.3
+  }
+ },
+ "patternColor": "#ffd36b",
+ "longBridge": {
+  "from": 5500,
+  "to": 3000,
+  "top": 120,
+  "width": 520,
+  "centre": 4250,
+  "gate": 4200,
+  "flats": [
+   [
+    5500,
+    4911.4820556640625
+   ],
+   [
+    3588.5179443359375,
+    3000
+   ]
+  ]
+ },
+ "spots": [
+  {
+   "name": "SM_ArtSlotWind",
+   "at": [
+    -320,
+    780,
+    800
+   ]
+  },
+  {
+   "name": "SM_ArtEchoOrb",
+   "at": [
+    -320,
+    780,
+    910
+   ]
+  },
+  {
+   "name": "SM_ArtSlotWood",
+   "at": [
+    0,
+    780,
+    800
+   ]
+  },
+  {
+   "name": "SM_ArtEchoOrb",
+   "at": [
+    0,
+    780,
+    910
+   ]
+  },
+  {
+   "name": "SM_ArtSlotWater",
+   "at": [
+    320,
+    780,
+    800
+   ]
+  },
+  {
+   "name": "SM_ArtEchoOrb",
+   "at": [
+    320,
+    780,
+    910
+   ]
+  },
+  {
+   "name": "SM_ArtPillar",
+   "at": [
+    4681,
+    1060,
+    319
+   ]
+  },
+  {
+   "name": "SM_ArtPillar",
+   "at": [
+    5659,
+    -1169,
+    245
+   ]
+  },
+  {
+   "name": "SM_ArtCurtain",
+   "at": [
+    4681,
+    1060,
+    272
+   ]
+  },
+  {
+   "name": "SM_ArtCurtain",
+   "at": [
+    5659,
+    -1169,
+    272
+   ]
+  },
+  {
+   "name": "SM_ArtLanding",
+   "at": [
+    3773,
+    -2,
+    153
+   ]
+  },
+  {
+   "name": "SM_ArtChime",
+   "at": [
+    200,
+    3300,
+    120
+   ]
+  },
+  {
+   "name": "SM_ArtBridgeGate",
+   "at": [
+    0,
+    4200,
+    120
+   ]
+  },
+  {
+   "name": "SM_ArtBridge",
+   "at": [
+    0,
+    4250,
+    120
+   ]
+  },
+  {
+   "name": "SM_ArtDiverterMark",
+   "at": [
+    5370.9,
+    -160.9,
+    183.9
+   ]
+  },
+  {
+   "name": "SM_ArtDiverterMark",
+   "at": [
+    5067.1,
+    6.3,
+    183.9
+   ]
+  },
+  {
+   "name": "SM_ArtDiverterMark",
+   "at": [
+    5254.6,
+    -412.5,
+    237.4
+   ]
+  }
+ ]
+}

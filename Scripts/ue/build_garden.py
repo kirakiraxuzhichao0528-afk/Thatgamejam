@@ -1,5 +1,6 @@
 # Rebuilds the puzzle wiring of the three court test levels and the merged garden level.
 # This deletes the merged level and recreates it from `test`, so everything placed by hand there is lost.
+# Afterwards run art_apply.py and build_foliage.py to bring the art back.
 # Run with ECHO_REBUILD=1: UnrealEditor-Cmd.exe that.uproject -run=pythonscript -script=Scripts/ue/build_garden.py -unattended -nop4 -nosplash
 import math
 import os
@@ -109,13 +110,6 @@ def group(items):
     return g
 
 
-def restore(items, color):
-    g = unreal.EchoRestoreGroup()
-    g.set_editor_property('actors', items)
-    g.set_editor_property('color', unreal.LinearColor(color[0], color[1], color[2], 1))
-    return g
-
-
 def region_common(court, r, rid, echo, entry, extent, play_radius):
     # These points are relative to the region actor, whose axes follow the court.
     r.set_editor_property('region_id', rid)
@@ -167,12 +161,6 @@ def wire_wind(c):
     pines = c.prefixed('PIN_XIU')
     movable(pines)
     r.set_editor_property('sway_actors', pines)
-    r.set_editor_property('restore_groups', [
-        restore(c.pick('Plane'), (0.42, 0.62, 0.32)),
-        restore(c.pick('Plane_001'), (0.86, 0.74, 0.52)),
-        restore(c.pick('gongmen', 'gongmen_003', 'gongmen_004'), (0.88, 0.82, 0.66)),
-        restore(c.prefixed('PIN_XIU'), (0.2, 0.42, 0.24)),
-    ])
     c.spawn('EchoListenPoint', (-250, -1100, 100), 'Listen_风铃院', region=r, interact_radius=260.0)
     c.attach_all_to(r)
 
@@ -201,12 +189,6 @@ def wire_wood(c):
     r.set_editor_property('ground_pattern_actors', c.pick('Circle'))
     # The three hanging rings would otherwise stop the player walking onto the central listening stand.
     no_collision(c.pick('Circle_018', 'Circle_019', 'Circle_020'))
-    r.set_editor_property('restore_groups', [
-        restore(c.pick('Circle'), (0.45, 0.62, 0.3)),
-        restore(c.pick('Plane_013', 'Plane_014', 'Plane_015', 'Plane_016'), (0.5, 0.66, 0.34)),
-        restore(c.pick('Plane', 'Plane_002', 'Plane_003', 'Plane_005', 'Plane_006', 'Plane_007', 'Plane_009', 'Plane_010'), (0.88, 0.76, 0.5)),
-        restore(c.prefixed('树_'), (0.78, 0.56, 0.24)),
-    ])
     c.spawn('EchoListenPoint', (0, 0, 190), 'Listen_落叶院', region=r, interact_radius=540.0)
     return r
 
@@ -276,11 +258,6 @@ def wire_water(c):
         c.line((180, -325, 240), (-10, -768, 240), (-100, -530, 240), (27, -179, 240), (-636, -148, 240), (-580, -361, 240), (-868, -371, 240), (-828, -537, 240), (-1000, -620, 260)),
         c.line((235, -73, 225), (313, -255, 225), (770, -282, 225), (697, -100, 225), (958, 100, 225), (882, 276, 225), (1050, 310, 235)),
         c.line((-1000, -620, 240), (-40, -1480, 235), (1050, 310, 240)),
-    ])
-    r.set_editor_property('restore_groups', [
-        restore(c.pick('Cylinder_004'), (0.34, 0.56, 0.72)),
-        restore(c.pick('Plane_001', 'Plane_002'), (0.48, 0.78, 0.96)),
-        restore(c.pick('Circle_031', 'Circle_028', 'Circle_027', 'Circle_025', 'Circle_030', 'Circle_023', 'Circle_009', 'Circle_011', 'Circle_007'), (0.42, 0.66, 0.42)),
     ])
     c.spawn('EchoListenPoint', (-40, -560, 190), 'Listen_镜水院', region=r, interact_radius=260.0)
     c.attach_all_to(r)

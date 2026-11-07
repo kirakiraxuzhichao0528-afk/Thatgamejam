@@ -14,6 +14,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
 #include "that.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
+#include "Echo/EchoPlayerComponent.h"
 
 static const TCHAR* const EchoSaveSlot = TEXT("EchoGarden");
 
@@ -149,6 +152,61 @@ void UEchoGardenSubsystem::SetFirstListenDone()
 	SaveProgress();
 }
 
+void UEchoGardenSubsystem::SetBasicsDone()
+{
+	bBasicsDone = true;
+	SaveProgress();
+}
+
+bool UEchoGardenSubsystem::HasProgress() const
+{
+	if (RegionStates.Num() > 0 || IsCarrying() || bFirstListenDone)
+	{
+		return true;
+	}
+	// The base voice is always on; any other open voice means an echo was delivered.
+	for (int32 Index = 1; Index < Voices.Num(); ++Index)
+	{
+		if (Voices[Index].bUnlocked)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void UEchoGardenSubsystem::ResetProgress()
+{
+	RegionStates.Empty();
+	CarriedRegion = NAME_None;
+	for (int32 Index = 1; Index < Voices.Num(); ++Index)
+	{
+		Voices[Index].bUnlocked = false;
+	}
+	bFirstListenDone = false;
+	bBasicsDone = false;
+	bEndingReached = false;
+	UGameplayStatics::DeleteGameInSlot(EchoSaveSlot, 0);
+}
+
+float UEchoGardenSubsystem::GetEventEndSeconds(FName Event) const
+{
+	float End = 0.0f;
+	if (EventTable)
+	{
+		TArray<FEchoEventRow*> Rows;
+		EventTable->GetAllRows(TEXT("EchoEvents"), Rows);
+		for (const FEchoEventRow* Row : Rows)
+		{
+			if (Row->Event == Event)
+			{
+				End = FMath::Max(End, Row->Delay + Row->Seconds);
+			}
+		}
+	}
+	return End;
+}
+
 USoundBase* UEchoGardenSubsystem::GetSound(FName Key) const
 {
 	const FEchoAudioRow* Row = AudioTable && !Key.IsNone() ? AudioTable->FindRow<FEchoAudioRow>(Key, TEXT("EchoAudio"), false) : nullptr;
@@ -159,6 +217,7 @@ void UEchoGardenSubsystem::PlaySound2D(FName Key) const
 {
 	if (USoundBase* Sound = GetSound(Key))
 	{
+		UE_LOG(Logthat, Log, TEXT("Echo sound: %s"), *Key.ToString());
 		UGameplayStatics::PlaySound2D(GetGameInstance()->GetWorld(), Sound);
 	}
 }
@@ -238,6 +297,7 @@ void UEchoGardenSubsystem::SaveProgress() const
 	Save->RegionStates = RegionStates;
 	Save->CarriedRegion = CarriedRegion;
 	Save->bFirstListenDone = bFirstListenDone;
+	Save->bBasicsDone = bBasicsDone;
 	for (const FEchoVoice& Voice : Voices)
 	{
 		Save->UnlockedVoices.Add(Voice.bUnlocked);
@@ -256,6 +316,7 @@ void UEchoGardenSubsystem::LoadProgress()
 		RegionStates = Save->RegionStates;
 		CarriedRegion = Save->CarriedRegion;
 		bFirstListenDone = Save->bFirstListenDone;
+		bBasicsDone = Save->bBasicsDone;
 		for (int32 Index = 0; Index < Voices.Num() && Index < Save->UnlockedVoices.Num(); ++Index)
 		{
 			Voices[Index].bUnlocked = Save->UnlockedVoices[Index];
@@ -316,6 +377,17 @@ static FAutoConsoleCommandWithWorldAndArgs EchoSolveCommand(TEXT("Echo.Solve"), 
 		if (AEchoRegion* Region = Args.Num() > 0 ? FindRegion(World, FName(*Args[0])) : nullptr)
 		{
 			Region->DebugSolve();
+		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs EchoInteractCommand(TEXT("Echo.Interact"), TEXT("Presses interact for the player, including holds."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World)
+	{
+		const APlayerController* Controller = World ? World->GetFirstPlayerController() : nullptr;
+		const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+		if (UEchoPlayerComponent* Player = Pawn ? Pawn->FindComponentByClass<UEchoPlayerComponent>() : nullptr)
+		{
+			Player->DebugInteract();
 		}
 	}));
 
