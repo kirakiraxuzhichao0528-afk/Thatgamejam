@@ -304,51 +304,23 @@ def spawn_mesh(mesh, location, rotation):
     return actor
 
 
-def ends(actor):
-    """Both ends and the top height of a walkway box made by build_garden.py."""
-    loc, scale = actor.get_actor_location(), actor.get_actor_scale3d()
-    forward = actor.get_actor_forward_vector()
-    half = scale.x * 50
-    top = loc.z + scale.z * 50
-    return [unreal.Vector(loc.x + forward.x * half, loc.y + forward.y * half, top), unreal.Vector(loc.x - forward.x * half, loc.y - forward.y * half, top)]
+# The walkway network as it stood before the stone paths replaced its boxes (Scripts/ue/art_roads_dump.py).
+NET = json.load(open(os.path.join(HERE, '..', 'three', 'data', 'roads.json'), encoding='utf-8'))
 
-
-def place_walkway(actor, a, b):
-    length = math.hypot(b.x - a.x, b.y - a.y)
-    scale = actor.get_actor_scale3d()
-    actor.set_actor_location(unreal.Vector((a.x + b.x) / 2, (a.y + b.y) / 2, a.z - scale.z * 50), False, False)
-    actor.set_actor_scale3d(unreal.Vector(length / 100, scale.y, scale.z))
-
-
-# The long bridge: the arched bridge in the middle of the walkway, flat walkway before and after, overlapping 20 cm.
-road, road2 = find('雾桥'), find('雾桥_2')
-points = ends(road) + (ends(road2) if road2 else [])
+# The long bridge sits in the middle of the long walk, whose two pieces are paths now.
+points = [unreal.Vector(*s[k]) for s in NET['segments'] if s['label'].startswith('雾桥') for k in ('a', 'b')]
 a, b = max(((p, q) for p in points for q in points), key=lambda pq: math.hypot(pq[0].x - pq[1].x, pq[0].y - pq[1].y))
 top = a.z
 direction = unreal.Vector(b.x - a.x, b.y - a.y, 0)
 total = math.hypot(direction.x, direction.y)
 ux, uy = direction.x / total, direction.y / total
 centre = unreal.Vector((a.x + b.x) / 2, (a.y + b.y) / 2, top)
-span = INFO['longBridge']
-bridge_box = built['SM_ArtBridge'].get_bounding_box()
-half = (bridge_box.max.y - bridge_box.min.y) / 2
 road_yaw = math.degrees(math.atan2(uy, ux))
-if not road2:
-    road2 = spawn_mesh(road.static_mesh_component.static_mesh, road.get_actor_location(), road.get_actor_rotation())
-    road2.set_actor_label('雾桥_2')
-    road2.set_folder_path(road.get_folder_path())
-    road2.set_actor_scale3d(road.get_actor_scale3d())
-    road2.static_mesh_component.set_material(0, road.static_mesh_component.get_material(0))
-    parent = road.get_attach_parent_actor()
-    if parent:
-        road2.attach_to_actor(parent, '', unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
-place_walkway(road, a, unreal.Vector(centre.x - ux * (half - 20), centre.y - uy * (half - 20), top))
-place_walkway(road2, unreal.Vector(centre.x + ux * (half - 20), centre.y + uy * (half - 20), top), b)
 bridge = find('雾桥_拱桥')
 if not bridge:
     bridge = spawn_mesh(built['SM_ArtBridge'], centre, unreal.Rotator(0, 0, 0))
     bridge.set_actor_label('雾桥_拱桥')
-    bridge.set_folder_path(road.get_folder_path())
+    bridge.set_folder_path('Hub')
 bridge.static_mesh_component.set_static_mesh(built['SM_ArtBridge'])
 # The mesh runs along its Y axis.
 bridge.set_actor_location_and_rotation(centre, unreal.Rotator(0, 0, road_yaw - 90), False, False)
@@ -380,6 +352,27 @@ comp.set_static_mesh(built['SM_ArtLanding'])
 for i in range(comp.get_num_materials()):
     comp.set_material(i, None)
 landing.set_actor_scale3d(unreal.Vector(1, 1, 1))
+
+# Stone paths and ring plazas in place of the walkway boxes and junction discs; an earlier run's paths go first.
+old_labels = {s['label'] for s in NET['segments']} | {n['label'] for n in NET['nodes']}
+removed = 0
+for actor in actors:
+    label = actor.get_actor_label()
+    if label in old_labels or label.startswith(('Road_', 'Plaza_')):
+        eas.destroy_actor(actor)
+        removed += 1
+paths = 0
+for file_name in sorted(os.listdir(PROPS)):
+    if not file_name.startswith(('SM_ArtRoad_', 'SM_ArtPlaza_')):
+        continue
+    d = load_prop(file_name[:-5])
+    mesh = built[d['name']]
+    set_collision(mesh, [prism(c[:len(c) // 2], c[len(c) // 2:]) for c in d['collision']])
+    actor = spawn_mesh(mesh, unreal.Vector(*d['place']), unreal.Rotator(0, 0, 0))
+    actor.set_actor_label(d['name'].replace('SM_ArtRoad_', 'Road_').replace('SM_ArtPlaza_', 'Plaza_'))
+    actor.set_folder_path('Hub/Paths')
+    paths += 1
+log('paths: removed %d old walkway pieces, placed %d paths and plazas' % (removed, paths))
 
 # The chime stands 2 m along the listening point's +X, on the walkway, with its arm reaching back over the point.
 # The marker turns with its actor, so this holds however the point is turned; it stands to the side while +X crosses the walkway.
@@ -426,4 +419,4 @@ if diverter:
 
 les.save_current_level()
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(False, True)
-log('props placed: bridge %.0f cm at %.0f %.0f %.0f, walkway top %.0f, gate at %.0f %.0f, marks %d' % (half * 2, centre.x, centre.y, centre.z, top, gate_at.x, gate_at.y, marks))
+log('props placed: bridge %.0f cm at %.0f %.0f %.0f, walkway top %.0f, gate at %.0f %.0f, marks %d' % (built['SM_ArtBridge'].get_bounding_box().max.y * 2, centre.x, centre.y, centre.z, top, gate_at.x, gate_at.y, marks))

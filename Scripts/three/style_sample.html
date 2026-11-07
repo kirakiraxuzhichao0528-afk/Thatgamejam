@@ -133,7 +133,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 13px; }
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/jsm/controls/OrbitControls.js';
 import { mergeGeometries, mergeVertices } from './vendor/jsm/utils/BufferGeometryUtils.js';
-import { buildProps, exportProp } from './props.js';
+import { buildProps, buildRoads, exportProp } from './props.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view');
@@ -269,6 +269,7 @@ addParts('道路和长桥', [
   ['road', '外环和入院路', [['bark', 0.2], ['light', -0.16]], { clayScale: 60, grain: 0.3, grainScale: 2.6, rim: 0.2, patch: 400, gradX: true }],
   ['rampRoad', '上台路', [['bark', 0.22], ['sun', -0.04]], { clayScale: 60, grain: 0.3, grainScale: 2.6, rim: 0.2, patch: 400, gradX: true }],
   ['roadNode', '道路节点', [['bark', 0.14], ['light', -0.22]], stoneLook],
+  ['roadSide', '道路·侧面', [['light', -0.22], ['violet', -0.1]], stoneLook],
   ['bridge', '长桥', [['bark', 0.24], ['warm', 0.04]], { clayScale: 60, grain: 0.3, grainScale: 2.6, rim: 0.2, patch: 500, gradX: true }],
   ['arch', '桥上拱门·立柱', [['light', -0.12], ['light', 0]], stoneLook],
   ['archTop', '桥上拱门·顶梁', [['warm', -0.02], ['sun', 0.08]], stoneLook],
@@ -831,7 +832,7 @@ function primGeometry(shape, gradX) {
   return g;
 }
 // Placeholders that props.js now models; their placements are kept for the props.
-const REPLACED = new Set(['slotWind', 'slotWood', 'slotWater', 'pillar', 'curtain', 'tutorial', 'landing', 'arch', 'archTop', 'bridge']);
+const REPLACED = new Set(['slotWind', 'slotWood', 'slotWater', 'pillar', 'curtain', 'tutorial', 'landing', 'arch', 'archTop', 'bridge', 'road', 'rampRoad', 'roadNode']);
 const primSpots = {};
 function buildPrims(prims) {
   const groups = new Map();
@@ -886,6 +887,8 @@ function addProp(name, matrix, swap = {}) {
     propRoot.add(mesh);
   }
 }
+let ROADS = {}, roadNet = null;
+const U2Tv = ([x, y, z]) => [x, z, y];
 function placeProps(bridgeText) {
   props = buildProps(bridgeText);
   ['slotWind', 'slotWood', 'slotWater'].forEach((key, i) => {
@@ -903,21 +906,13 @@ function placeProps(bridgeText) {
   for (const m of primSpots.tutorial ?? []) { const p = spot(m); addProp('SM_ArtChime', place(p.x + 200, LONG_BRIDGE.top, p.z, Math.PI)); }
   addProp('SM_ArtBridgeGate', place(0, LONG_BRIDGE.top, LONG_BRIDGE.gate));
   addProp('SM_ArtBridge', place(0, LONG_BRIDGE.top, LONG_BRIDGE.centre));
-  // Flat walkway before and after the arched bridge, overlapping its ends by 20 cm.
-  const box = new THREE.Box3();
-  for (const p of props.SM_ArtBridge) { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); }
-  const half = (box.max.z - box.min.z) / 2;
-  const flats = [[LONG_BRIDGE.from, LONG_BRIDGE.centre + half - 20], [LONG_BRIDGE.centre - half + 20, LONG_BRIDGE.to]];
-  const flatGeo = primGeometry('box', true);
-  for (const [a, b] of flats) {
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(0, LONG_BRIDGE.top - 10, (a + b) / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), new THREE.Vector3(Math.abs(a - b), 20, LONG_BRIDGE.width));
-    const mesh = new THREE.Mesh(flatGeo, G.bridge.mat);
-    mesh.matrixAutoUpdate = false;
-    mesh.matrix.copy(m);
-    mesh.castShadow = mesh.receiveShadow = true;
-    propRoot.add(mesh);
+  // Stone paths and ring plazas, from the walkway network as it stands in the level; the long bridge's walk is part of it.
+  ROADS = buildRoads(roadNet);
+  for (const [name, road] of Object.entries(ROADS)) {
+    props[name] = road.parts;
+    addProp(name, place(...U2Tv(road.origin)));
   }
-  LONG_BRIDGE.flats = flats;
+  LONG_BRIDGE.flats = Object.keys(ROADS).filter(n => n.includes('Walk'));
   // Chevrons on the island floor, 2.3 m out from the diverter, pointing at the fountain and the two pillars.
   const dv = centreOf(courtBoxes.diverter ?? []);
   const fountain = centreOf(courtBoxes.fountainColumn ?? courtBoxes.fountainBasin ?? []);
@@ -1010,10 +1005,12 @@ async function exportProps() {
   for (const [name, parts] of Object.entries(props)) {
     // The curtain is a unit tube here; UE fits it by its bounds, so any size works.
     const data = exportProp(name, parts, name === 'SM_ArtCurtain' ? 100 : 1);
+    // Paths and plazas are placed in the level at their origin and collide through simple slabs.
+    if (ROADS[name]) Object.assign(data, { place: ROADS[name].origin, collision: ROADS[name].collision, kind: ROADS[name].kind });
     await fetch('/props/' + name + '.json', { method: 'POST', body: JSON.stringify(data) });
   }
   const parts = {};
-  for (const key of ['slotStone', 'pillarStone', 'diverterMark', 'tutorialStone', 'bridgeRail']) {
+  for (const key of ['slotStone', 'pillarStone', 'diverterMark', 'tutorialStone', 'bridgeRail', 'roadSide']) {
     const g = G[key];
     parts[key] = { name: g.name, area: g.area, restored: g.final.b, silent: g.final.a, rough: g.ov.rough, metal: g.ov.metal, emit: g.ov.emit, clay: g.clay, clayScale: g.clayScale, grain: g.grain, rim: g.rim };
   }
@@ -2007,6 +2004,7 @@ window.echoStyle = {
       buildCourt(court.meshes, bytes.buffer);
     })));
     buildPrims(meta.prims);
+    roadNet = await fetch('data/roads.json', { cache: 'no-cache' }).then(r => r.json());
     placeProps(await fetch('data/models/qiao.obj', { cache: 'no-cache' }).then(r => r.text()));
     buildVegetation(meta.veg);
     initGround(meta);

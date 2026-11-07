@@ -94,6 +94,25 @@
    "clayScale": 30,
    "grain": 0.15,
    "rim": 0.3
+  },
+  "roadSide": {
+   "name": "道路·侧面",
+   "area": "道路和长桥",
+   "restored": [
+    "#b7afa3",
+    "#9b84c8"
+   ],
+   "silent": [
+    "#a5a4a2",
+    "#908d97"
+   ],
+   "rough": 0.78,
+   "metal": 0,
+   "emit": 0,
+   "clay": 5,
+   "clayScale": 70,
+   "grain": 0.1,
+   "rim": 0.3
   }
  },
  "patternColor": "#ffd36b",
@@ -105,14 +124,8 @@
   "centre": 4250,
   "gate": 4200,
   "flats": [
-   [
-    5500,
-    4911.4820556640625
-   ],
-   [
-    3588.5179443359375,
-    3000
-   ]
+   "SM_ArtRoad_WalkNorth",
+   "SM_ArtRoad_WalkSouth"
   ]
  },
  "spots": [
@@ -226,6 +239,214 @@
     0,
     4250,
     120
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ring_E_SE",
+   "at": [
+    2368,
+    1986,
+    66
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ring_NE_E",
+   "at": [
+    2900,
+    -328,
+    26
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ring_NW_N",
+   "at": [
+    -325,
+    -2901,
+    326
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ring_N_NE",
+   "at": [
+    2082,
+    -2366,
+    176
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ring_SE_S",
+   "at": [
+    435,
+    2849,
+    116
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ring_SW_W",
+   "at": [
+    -2909,
+    -324,
+    646
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ring_S_SW",
+   "at": [
+    -1983,
+    2310,
+    376
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ring_W_NW",
+   "at": [
+    -2390,
+    -2094,
+    496
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ramp_E",
+   "at": [
+    1244,
+    0,
+    796
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ramp_N",
+   "at": [
+    0,
+    -1243,
+    797
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ramp_S",
+   "at": [
+    0,
+    1244,
+    796
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_Ramp_W",
+   "at": [
+    -1208,
+    -282,
+    797
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_WoodIn",
+   "at": [
+    -647,
+    -4458,
+    322
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_WindIn",
+   "at": [
+    -3655,
+    -267,
+    652
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_WoodOut",
+   "at": [
+    950,
+    -2890,
+    284
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_WindBack",
+   "at": [
+    -2635,
+    2187,
+    376
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_WalkNorth",
+   "at": [
+    0,
+    3436,
+    116
+   ]
+  },
+  {
+   "name": "SM_ArtRoad_WalkSouth",
+   "at": [
+    0,
+    4912,
+    120
+   ]
+  },
+  {
+   "name": "SM_ArtPlaza_E",
+   "at": [
+    3000,
+    0,
+    30
+   ]
+  },
+  {
+   "name": "SM_ArtPlaza_N",
+   "at": [
+    0,
+    -3000,
+    330
+   ]
+  },
+  {
+   "name": "SM_ArtPlaza_NE",
+   "at": [
+    2300,
+    -2300,
+    180
+   ]
+  },
+  {
+   "name": "SM_ArtPlaza_NW",
+   "at": [
+    -2300,
+    -2300,
+    500
+   ]
+  },
+  {
+   "name": "SM_ArtPlaza_S",
+   "at": [
+    0,
+    3000,
+    120
+   ]
+  },
+  {
+   "name": "SM_ArtPlaza_SE",
+   "at": [
+    2300,
+    2200,
+    70
+   ]
+  },
+  {
+   "name": "SM_ArtPlaza_SW",
+   "at": [
+    -2300,
+    2200,
+    380
+   ]
+  },
+  {
+   "name": "SM_ArtPlaza_W",
+   "at": [
+    -3000,
+    -700,
+    650
    ]
   },
   {
